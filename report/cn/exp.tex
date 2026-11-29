@@ -1,0 +1,111 @@
+\section{实验结果与讨论}\label{sec:experiment}
+
+\subsection{评价指标}
+
+共同的外层测试集含 9,468 个基因对，其中正例 4,736 个，负例 4,732 个。对每个模型，用概率计算 AUROC 和平均精确率（AP），其中 AP 采用 scikit-learn 的 \path{average_precision_score}。将概率大于或等于 0.5 的样本判为正类，据此计算 F1。分别汇总每个版本的五次测试结果，报告均值及以 5 为分母计算的标准差。五个模型共用一个外层测试集，标准差描述的是不同折训练所得模型的分数波动。各折结果共享测试样本，且训练子集相互重叠。对相同折号的模型定义配对差值 $\Delta=\text{完整特征指标}-\text{去掉结构特征的指标}$。
+
+设 $P_k$ 和 $R_k$ 为所考察阈值下的精确率与召回率，AP 将各点的精确率按召回率增量加权，即 $\mathrm{AP}=\sum_k(R_k-R_{k-1})P_k$。AUROC 与 AP 使用完整的概率排序。固定阈值下的 F1 则利用真正例（TP）、假正例（FP）和假负例（FN）的数量计算，$\mathrm{F1}=2\mathrm{TP}/(2\mathrm{TP}+\mathrm{FP}+\mathrm{FN})$。两类评价分别回答概率排名如何、给定判定规则后会产生多少错误\citep{davis2006,saito2015}。
+
+\subsection{完整模型与结构特征消融}
+
+\begin{table}[htbp]
+  \centering
+  \caption{共同外层测试集上的结果（五折均值 $\pm$ 标准差）}
+  \label{tab:summary}
+  \small
+  \begin{tabular}{lccc}
+    \toprule
+    模型 & AUROC & AP & F1@0.5 \\
+    \midrule
+    完整特征 & $0.98169\pm0.00050$ & $0.98169\pm0.00052$ & $0.93543\pm0.00144$ \\
+    去掉结构特征 & $0.98345\pm0.00050$ & $0.98327\pm0.00058$ & $0.94062\pm0.00138$ \\
+    配对差值 $\Delta$ & $-0.00175\pm0.00093$ & $-0.00158\pm0.00105$ & $-0.00519\pm0.00239$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+  \centering
+  \caption{同一折中完整模型减去消融模型的指标差值}
+  \label{tab:paired}
+  \begin{tabular}{crrr}
+    \toprule
+    折 & $\Delta$ AUROC & $\Delta$ AP & $\Delta$ F1@0.5 \\
+    \midrule
+    1 & $-0.00275$ & $-0.00288$ & $-0.00966$ \\
+    2 & $-0.00037$ & $+0.00017$ & $-0.00378$ \\
+    3 & $-0.00163$ & $-0.00156$ & $-0.00262$ \\
+    4 & $-0.00122$ & $-0.00122$ & $-0.00491$ \\
+    5 & $-0.00280$ & $-0.00239$ & $-0.00500$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.78\linewidth]{figures/paired_deltas.pdf}
+  \caption{五组配对模型在同一个外层测试集上的指标差值。纵轴单位为百分点。零线下方表示去掉结构特征的模型得分较高。}
+  \label{fig:deltas}
+\end{figure}
+
+表~\ref{tab:summary} 显示，两个版本的 AUROC 均超过 0.98。去掉结构特征后，三项指标的五折均值均略高，变化最大的是固定阈值下的 F1，约为 0.52 个百分点。表~\ref{tab:paired} 和图~\ref{fig:deltas} 显示，AUROC 和 F1 的差值在五折中均为负。AP 的差值在四折中为负，第 2 折的差值约为 $+0.00017$。这一结果表明，在保留发布数据的序列和 PPI 表示时，加入所用结构特征没有改善本次配对比较的平均表现。
+
+\subsection{排序曲线与固定阈值下的错误}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{figures/ranking_curves.pdf}
+  \caption{各折模型在共同测试集上的 ROC 和 PR 曲线局部放大图。每条曲线对应一个训练折，颜色区分模型版本。表~\ref{tab:summary} 中的指标使用全部测试预测计算。}
+  \label{fig:ranking}
+\end{figure}
+
+图~\ref{fig:ranking} 显示，两种版本的 ROC 和 PR 曲线在绘出的区间内较接近。均值差异描述总体排序表现，各模型在特定召回率下的精确率仍随折号和阈值而变。图~\ref{fig:errors} 进一步固定阈值为 0.5，展示造成 F1 差异的误报与漏报。五折平均而言，去掉结构特征后，误报从 335.4 个降为 299.0 个，漏报从 279.8 个降为 265.4 个。两个方向的变化共同对应 F1 的上升。
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{figures/classification_errors.pdf}
+  \caption{在阈值 0.5 下，各折模型的误报和漏报数量。误报及漏报均以测试集记录的标签为准。}
+  \label{fig:errors}
+\end{figure}
+
+\paragraph{按负例来源检查误报}
+将测试负例的规范化基因对与原始非 SL 表做匹配，得到 512 个已报告非 SL 对及 4,220 个假定负例。表~\ref{tab:negative_sources} 按来源统计阈值 0.5 下被判为正类的比例。两种模型对已报告非 SL 对的平均误报率都约为 22\%，对假定负例则约为 4\% 至 5\%。去掉结构特征后的平均误报数减少了 36.4，其中假定负例的误报平均减少 37.2，已报告非 SL 对的误报平均增加 0.8。因此，这次总体误报的减少来自假定负例。在本次构建的测试集中，已报告的非 SL 对更容易被两种模型判为正类。不同来源的基因对如何进入数据集，以及假定负例的真实状态，都可能影响这一差异。
+
+\begin{table}[htbp]
+  \centering
+  \caption{按负例来源划分的平均误报率（阈值 0.5，五折均值）}
+  \label{tab:negative_sources}
+  \begin{tabular}{lrrr}
+    \toprule
+    负例来源 & 对数 & 完整特征 & 去掉结构特征 \\
+    \midrule
+    已报告非 SL & 512 & 21.60\% & 21.76\% \\
+    假定负例 & 4,220 & 5.33\% & 4.45\% \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{验证损失与模型选择}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{figures/validation_curves.pdf}
+  \caption{两种输入设置下五折验证损失的变化。圆点标出该折用于测试的最低验证损失检查点。}
+  \label{fig:validation}
+\end{figure}
+
+图~\ref{fig:validation} 表明，两种模型的验证损失在训练初期快速下降，随后缓慢改善。完整模型选中的轮次介于 98 至 122 轮，无结构模型介于 139 至 204 轮。同一早停规则在不同输入下选出了不同的训练长度。图中每条曲线都结束于所选轮次后的第 15 轮，与各折的早停记录一致。这个结果也说明，同样的训练预算可以允许不同输入在各自达到最低验证损失后停止。
+
+\subsection{与论文结果的对照}
+
+Huang 等在原论文表 3 报告的 Struct2SL AUC、AUPR 和 F1 分别是 $0.9812\pm0.0012$、$0.9798\pm0.0010$ 和 $0.9399\pm0.0017$ \citep{huang2025}。本实验完整模型的 AUROC 接近论文所报数值，AP 略高，F1 略低。论文表格使用 AUPR 名称，发布脚本计算该指标时调用 \path{average_precision_score} \citep{structcode}。
+
+两项结果的样本池及训练实现有几处具体差别。本文排除标签冲突，固定采样且对无序基因对去重。发布脚本先对全体数据标准化，本文在每一折内拟合缩放器。发布版本的 MLP 在输出端应用 sigmoid，训练入口又将该输出传入 \texttt{BCEWithLogitsLoss}。本文将 logits 直接交给损失函数，推理时才应用 sigmoid。本文还保存各折最低验证损失对应的权重副本。发布脚本在汇总各折测试指标之外，以测试损失决定额外保存的模型，本文的模型选择和保存均依据各折验证损失\citep{structcode}。这些区别决定了表 3 的数值适合用作复现背景。
+
+论文表 4 中，在 128 维序列表示下移除结构输入后三项分数均下降\citep{huang2025}。本文保留 1,024 维序列表示，得到另一组配对结果。较高维的序列表示可能已提供部分与结构表示重叠的信息。额外输入也会增加第一层的参数量，在固定训练设置下可能改变优化表现。这些是有待单独验证的解释，本次消融直接衡量的是加入两侧结构特征列后整个模型的预测变化。
+
+\subsection{适用范围与复现记录}
+
+基因对按无序对划分，因此同一个基因可以出现在训练集和测试集的不同基因对中。本文评估的是从具备完整特征的基因对中随机留出的样本。未见基因的泛化表现需要按基因划分另行评估。测试集继承固定的近均衡样本比例，AP 和固定阈值下的精确率会受正例比例影响。表~\ref{tab:negative_sources} 还显示，按数据来源划分的负例子集具有不同的误报率，所以改变两类负例的构成也可能改变总体表现。要求三类特征齐全的筛选规则进一步限定了结论适用的基因集合。由于五折共用一个测试集，逐折方向的一致性描述的是这次划分下的结果。
+
+正式运行对应 PBS 作业 \texttt{11589396.node1}。在 Singularity 环境中使用一张 Tesla V100-PCIE-32GB，软件版本为 Python 3.10.14、PyTorch 2.3.1、CUDA 11.8 和 scikit-learn 1.4.2。两组共十个模型及其评估用时约 76 分钟。运行清单记录了上游提交号、数据清单的 SHA-256 和实现文件校验值。每折结果目录包含标准化参数、验证集选模记录、训练日志、检查点与逐样本预测。

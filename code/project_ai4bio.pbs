@@ -18,7 +18,18 @@ case "$STAGE" in
     smoke|train) ;;
     *) echo "STAGE must be smoke or train" >&2; exit 2 ;;
 esac
-job_dir="outputs/$STAGE/$PBS_JOBID"
+STUDY=${STUDY:-original}
+case "$STUDY" in
+    original)
+        entrypoint=src/experiment.py
+        job_dir="outputs/$STAGE/$PBS_JOBID"
+        ;;
+    sequence_pca)
+        entrypoint=src/sequence_pca.py
+        job_dir="outputs/sequence_pca/$STAGE/$PBS_JOBID"
+        ;;
+    *) echo "STUDY must be original or sequence_pca" >&2; exit 2 ;;
+esac
 mkdir -p "$job_dir"
 exec > >(tee "$job_dir/job.log") 2>&1
 
@@ -39,4 +50,4 @@ args=(--output "$job_dir/results" --device cuda)
 if [[ "$STAGE" == smoke ]]; then
     args+=(--smoke)
 fi
-container python -u src/experiment.py "${args[@]}"
+container python -u "$entrypoint" "${args[@]}"

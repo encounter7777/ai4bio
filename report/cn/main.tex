@@ -1,0 +1,29 @@
+\documentclass[UTF8,fontset=fandol,12pt,a4paper]{ctexart}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,booktabs,graphicx}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[hidelinks]{hyperref}
+\urlstyle{same}
+
+\title{Struct2SL 复现与蛋白质结构特征消融}
+\author{CS290Y 课程项目（Option 1）}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+蛋白质结构特征能否在序列和蛋白质相互作用网络特征之外改善合成致死基因对预测？我们使用 Struct2SL 作者发布的特征和多层感知机，在固定的正负样本池上训练完整模型和去掉结构特征的模型。两组共用同一个外层测试集，并在其余数据上使用相同的五折训练和验证划分。外层测试集包含 4,736 个正例和 4,732 个负例。完整模型的平均 AUROC、平均精确率（AP）和固定阈值 0.5 下的 F1 分别为 0.98169、0.98169 和 0.93543，去掉结构特征后分别为 0.98345、0.98327 和 0.94062。AUROC 和 F1 的配对差值在五折中方向一致，AP 在四折中略偏向去掉结构特征的模型。按负例来源分析，去掉结构特征后减少的误报主要来自假定负例，已报告非 SL 对的误报率接近。按本次样本构建、特征维度和训练设置，加入所用结构表示没有带来额外的预测收益。
+
+\noindent\textbf{关键词}　合成致死，Struct2SL，蛋白质结构，特征消融
+\end{abstract}
+
+\input{introduction}
+\input{related_work}
+\input{method}
+\input{exp}
+\input{conclusion}
+
+\bibliographystyle{unsrtnat}
+\bibliography{references}
+\end{document}

@@ -16,7 +16,7 @@
 现在所处环境为本机的windows环境(不能GPU测试)，部署好代码我会将其放置服务器端HPC进行运行，写出pbs脚本使用singularrity环境进行运行，使用hpc集群中V100 GPU进行实验。
 pbs运行脚本最大调度资源2个任务，2个GPU, 16核CPU, 内存64G, 时间30h。
 
-### 1 
+### 1 【passed】
 我会将code放进服务器端的/home_data/home/sist/weifs2024/Codes/fsz/ai4bio/，帮忙按照下面步骤部署项目：
 1. 给出搭建singularity环境sh脚本。
 2. 按照code\plan.md和code\implementation.md部署代码。
@@ -24,5 +24,7 @@ pbs运行脚本最大调度资源2个任务，2个GPU, 16核CPU, 内存64G, 时�
 完成任务后，我会将结果回传，然后后面再根据结果，写report。
 code中要写和维护自己的README.md。
 
-
-
+### 2
+接下来进行写报告，一定要使用$humanizer-zh 和$anti-defensive-writing:anti-defensive-writing skill(英文使用$humanizer:humanizer 和$anti-defensive-writing:anti-defensive-writing-en) 进行写作，先写中文版（report/cn），后面等我指示再写英文版（report/en），可以在论文里面放一些插图，然后关于论文中的插图，可以是通过原始数据生成的数据分析图（python程序生成），也可以是示意图（调用gpt-image2-skill skill生成或者生成html形式）。
+分成多个tex文件写，main.tex（包含abstract）, introduction.tex, related_work.tex, method.tex, exp.tex，conclusion.tex.
+引用的文件使用bib文件管理。

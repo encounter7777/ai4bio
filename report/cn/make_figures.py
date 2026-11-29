@@ -1,0 +1,165 @@
+"""Generate report figures from the archived training predictions and logs."""
+import argparse
+import csv
+import json
+from pathlib import Path
+
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
+from sklearn.metrics import confusion_matrix, precision_recall_curve, roc_curve
+
+REPORT = Path(__file__).resolve().parent
+PROJECT = REPORT.parents[1]
+DEFAULT_NON_SL = PROJECT / "data/Struct2SL_process_data/Struct2SL/Human_nonSL.csv"
+DEFAULT_RESULTS = PROJECT / "code/outputs/train/11589396.node1/results"
+VARIANTS = ("full", "no_structure")
+LABELS = ("Full features", "Without structure")
+COLORS = ("#1E6091", "#C5542D")
+FOLDS = range(1, 6)
+
+
+def read_csv(path):
+    with path.open(encoding="utf-8-sig", newline="") as stream:
+        return list(csv.DictReader(stream))
+
+
+def save(fig, name):
+    fig.savefig(REPORT / "figures" / f"{name}.pdf", bbox_inches="tight")
+    plt.close(fig)
+
+
+def data_composition():
+    # Training-pool counts from the archived project data audit.
+    categories = ("Filtered SL", "Reported non-SL", "Assumed negative")
+    counts = (23668, 2651, 21017)
+    fig, ax = plt.subplots(figsize=(7, 2.45), layout="constrained")
+    ax.barh(categories, counts, color=("#1E6091", "#8294A3", "#DE9B4D"), height=0.62)
+    for index, count in enumerate(counts):
+        ax.text(count + 400, index, f"{count:,}", va="center")
+    ax.invert_yaxis()
+    ax.set(xlim=(0, 27000), xlabel="Number of unordered gene pairs")
+    ax.grid(axis="x", alpha=0.15)
+    ax.set_axisbelow(True)
+    save(fig, "data_composition")
+
+
+def paired_deltas(results):
+    rows = read_csv(results / "comparison/paired_metrics.csv")
+    fig, ax = plt.subplots(figsize=(7, 3.1), layout="constrained")
+    for metric, label, color, marker in zip(
+        ("auroc", "ap", "f1_at_05"), ("AUROC", "AP", "F1 at 0.5"),
+        ("#1E6091", "#6A528F", "#C5542D"), ("o", "s", "^"),
+    ):
+        deltas = [100 * float(row[f"{metric}_delta"]) for row in rows]
+        ax.plot(list(FOLDS), deltas, marker=marker, label=label, color=color)
+    ax.axhline(0, color="#54636D", linestyle="--", linewidth=1)
+    ax.set(xlabel="Training fold", ylabel="Full minus ablated (pp)", xticks=list(FOLDS),
+           ylim=(-1.04, 0.14))
+    ax.legend(loc="lower right", ncol=3)
+    save(fig, "paired_deltas")
+
+
+def read_predictions(results):
+    runs = {}
+    shared_labels = None
+    for variant in VARIANTS:
+        runs[variant] = []
+        for fold in FOLDS:
+            rows = read_csv(results / variant / f"fold_{fold}" / "test_predictions.csv")
+            ids_and_labels = [(row["pair_id"], int(row["label"])) for row in rows]
+            if shared_labels is None:
+                shared_labels = ids_and_labels
+            if ids_and_labels != shared_labels:
+                raise ValueError(f"Unexpected test IDs or labels in {variant}, fold {fold}")
+            y = np.array([label for _, label in ids_and_labels])
+            p = np.array([float(row["probability"]) for row in rows])
+            runs[variant].append((y, p))
+    return runs, shared_labels
+
+
+def ranking_curves(runs):
+    fig, axes = plt.subplots(1, 2, figsize=(7.6, 3.2), layout="constrained")
+    for variant, label, color in zip(VARIANTS, LABELS, COLORS):
+        for fold, (y, p) in enumerate(runs[variant], 1):
+            fpr, tpr, _ = roc_curve(y, p)
+            precision, recall, _ = precision_recall_curve(y, p)
+            axes[0].plot(fpr, tpr, color=color, alpha=0.5, label=label if fold == 1 else None)
+            axes[1].step(recall, precision, where="post", color=color, alpha=0.5)
+    axes[0].set(xlabel="False positive rate", ylabel="True positive rate", title="A  ROC",
+                xlim=(0, 0.18), ylim=(0.67, 1.01))
+    axes[1].set(xlabel="Recall", ylabel="Precision", title="B  Precision–recall",
+                xlim=(0.67, 1.005), ylim=(0.72, 1.01))
+    axes[0].legend(loc="lower right")
+    save(fig, "ranking_curves")
+
+
+def validation_curves(results):
+    fig, axes = plt.subplots(1, 2, figsize=(7.8, 3.05), sharey=True, layout="constrained")
+    for ax, variant, label, color in zip(axes, VARIANTS, LABELS, COLORS):
+        for fold in FOLDS:
+            directory = results / variant / f"fold_{fold}"
+            rows = [json.loads(line) for line in (directory / "train.jsonl").read_text().splitlines()]
+            selected = json.loads((directory / "selection.json").read_text())
+            ax.plot([row["epoch"] for row in rows], [row["validation_loss"] for row in rows],
+                    color=color, alpha=0.43, linewidth=0.95)
+            ax.scatter(selected["epoch"], selected["validation_loss"], color=color, s=18, zorder=3)
+        ax.set(xlabel="Training epoch", title=label, xlim=(0, 225))
+    axes[0].set_ylabel("Validation loss")
+    save(fig, "validation_curves")
+
+
+def classification_errors(runs):
+    fig, axes = plt.subplots(1, 2, figsize=(7.5, 3.1), layout="constrained")
+    for variant, label, color, offset in zip(VARIANTS, LABELS, COLORS, (-0.17, 0.17)):
+        counts = np.array([confusion_matrix(y, p >= 0.5).ravel() for y, p in runs[variant]])
+        print(variant, "mean TN, FP, FN, TP:", counts.mean(axis=0))
+        positions = np.array(list(FOLDS)) + offset
+        axes[0].bar(positions, counts[:, 1], width=0.32, color=color, label=label)
+        axes[1].bar(positions, counts[:, 2], width=0.32, color=color)
+    for ax, title in zip(axes, ("A  False positives", "B  False negatives")):
+        ax.set(xlabel="Training fold", ylabel="Number of test pairs", title=title, xticks=list(FOLDS))
+        ax.set_ylim(0, 410)
+    axes[0].legend(loc="upper right")
+    save(fig, "classification_errors")
+
+
+def report_errors_by_negative_source(runs, shared_labels, non_sl_path):
+    reported = {
+        tuple(sorted((row["n1.name"].strip(), row["n2.name"].strip())))
+        for row in read_csv(non_sl_path)
+    }
+    negatives = np.array([label == 0 for _, label in shared_labels])
+    in_source = np.array([tuple(json.loads(pair_id)) in reported for pair_id, _ in shared_labels])
+    for label, mask in (
+        ("Reported non-SL", negatives & in_source),
+        ("Assumed negative", negatives & ~in_source),
+    ):
+        print(f"{label}: {mask.sum()} test pairs")
+        for variant in VARIANTS:
+            errors = np.array([(p[mask] >= 0.5).sum() for _, p in runs[variant]])
+            print(f"  {variant}: {errors.mean():.1f} mean FP ({errors.mean() / mask.sum():.2%})")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--results", type=Path, default=DEFAULT_RESULTS)
+    parser.add_argument("--non-sl", type=Path, default=DEFAULT_NON_SL)
+    args = parser.parse_args()
+    results = args.results
+    plt.rcParams.update({
+        "font.size": 10, "axes.spines.top": False, "axes.spines.right": False,
+        "legend.frameon": False, "pdf.fonttype": 42,
+    })
+    runs, shared_labels = read_predictions(results)
+    data_composition()
+    paired_deltas(results)
+    ranking_curves(runs)
+    validation_curves(results)
+    classification_errors(runs)
+    report_errors_by_negative_source(runs, shared_labels, args.non_sl)
+
+
+if __name__ == "__main__":
+    main()
