@@ -46,7 +46,7 @@ export SINGULARITYENV_PBS_JOBID="$PBS_JOBID" APPTAINERENV_PBS_JOBID="$PBS_JOBID"
 export SINGULARITYENV_MPLCONFIGDIR="/mnt/code/$job_dir/matplotlib"
 export APPTAINERENV_MPLCONFIGDIR="/mnt/code/$job_dir/matplotlib"
 nvidia-smi > "$job_dir/nvidia-smi.txt"
-args=(--output "$job_dir/results" --device cuda)
+args=(--output "$job_dir/results")
 if [[ "$STAGE" == smoke ]]; then
     args+=(--smoke)
 fi
