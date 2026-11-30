@@ -1,4 +1,4 @@
-"""Evaluate the original Struct2SL checkpoints on a shared 1:10 test set."""
+"""Evaluate archived Struct2SL checkpoints on a shared 1:10 test set."""
 import argparse
 import json
 import math
@@ -57,6 +57,40 @@ def build_test_set(pairs, genes, raw):
     return original_test, added, test, pool_size
 
 
+def inputs_by_fold(snapshot, pairs, added, pca_dir):
+    if pca_dir is None:
+        for variant in VARIANTS:
+            matrix = pair_matrix(snapshot, added, variant)
+            for fold in range(1, 6):
+                yield variant, fold, matrix
+        return
+
+    with np.load(snapshot / "gene_features.npz") as source:
+        features = dict(source)
+    genes = pd.Index(features["genes"])
+    left, right = (genes.get_indexer(added[side]) for side in ("gene_a", "gene_b"))
+    if (left < 0).any() or (right < 0).any():
+        raise ValueError("An evaluation pair is missing gene features.")
+    for fold in range(1, 6):
+        train = pairs.loc[~pairs.validation_fold.isin((0, fold)), ["gene_a", "gene_b"]]
+        with np.load(pca_dir / f"fold_{fold}.npz") as saved:
+            if not np.array_equal(saved["training_genes"], np.unique(train.to_numpy())):
+                raise ValueError(f"Saved PCA training genes do not match fold {fold}.")
+            mean, components = saved["mean"], saved["components"]
+            width = features["sequence"].shape[1]
+            if mean.shape != (width,) or components.shape != (128, width):
+                raise ValueError(f"Unexpected PCA dimensions for fold {fold}.")
+        sequence = (features["sequence"] - mean) @ components.T
+        structure, ppi = features["structure"], features["ppi"]
+        yield "full", fold, np.concatenate(
+            (structure[left], sequence[left], ppi[left],
+             structure[right], sequence[right], ppi[right]), axis=1
+        )
+        yield "no_structure", fold, np.concatenate(
+            (sequence[left], ppi[left], sequence[right], ppi[right]), axis=1
+        )
+
+
 def predict_added(model_class, directory, matrix, device):
     checkpoint = torch.load(directory / "checkpoint.pt", map_location="cpu", weights_only=True)
     width = matrix.shape[1]
@@ -87,6 +121,7 @@ def main():
     parser.add_argument("--raw", type=Path, default=RAW)
     parser.add_argument("--upstream", type=Path, default=Path("environment/upstream"))
     parser.add_argument("--reference", type=Path, default=REFERENCE_RESULTS)
+    parser.add_argument("--cohort", type=Path, help="Results directory of the archived 1:10 cohort.")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--device", choices=("cuda", "cpu"), default="cuda")
     args = parser.parse_args()
@@ -97,7 +132,11 @@ def main():
     snapshot_hash = checksum(args.snapshot / "data_manifest.json")
     if (reference["smoke"] or reference["snapshot_manifest_sha256"] != snapshot_hash
             or reference["upstream_revision"] != manifest["revision"]):
-        raise ValueError("Use the original formal run and its unchanged data snapshot.")
+        raise ValueError("Use a formal reference run and its unchanged data snapshot.")
+    sequence_config = reference.get("sequence")
+    pca_dir = args.reference / "sequence_pca" if sequence_config is not None else None
+    if pca_dir is not None and args.cohort is None:
+        parser.error("The PCA reference requires the existing 1:10 test set via --cohort.")
     if checksum(args.upstream / "Struct2SL.py") != manifest["upstream_script_sha256"]:
         raise ValueError("Upstream model source differs from the snapshot.")
     for name in ("Human_SL.csv", "Human_nonSL.csv"):
@@ -114,6 +153,17 @@ def main():
     with np.load(args.snapshot / "gene_features.npz") as features:
         genes = features["genes"].tolist()
     original, added, test, pool_size = build_test_set(pairs, genes, args.raw)
+    cohort_job_id = None
+    if args.cohort is not None:
+        cohort = json.loads((args.cohort / "run_manifest.json").read_text())
+        cohort_file = args.cohort / "test_pairs.csv"
+        if (cohort["snapshot_manifest_sha256"] != snapshot_hash
+                or checksum(cohort_file) != cohort["test_pairs_sha256"]):
+            raise ValueError("The archived cohort does not match its snapshot or recorded checksum.")
+        archived_test = pd.read_csv(cohort_file, keep_default_na=False).set_index("pair_id")
+        if not archived_test.equals(test[PAIR_COLUMNS]):
+            raise ValueError("The reconstructed test set differs from the archived 1:10 cohort.")
+        cohort_job_id = cohort["job_id"]
 
     args.output.mkdir(parents=True)
     test_file = args.output / "test_pairs.csv"
@@ -122,28 +172,27 @@ def main():
     gene_file = args.output / "test_genes.csv"
     pd.DataFrame({"gene": evaluated}).to_csv(gene_file, index=False)
 
-    for variant in VARIANTS:
-        matrix = pair_matrix(args.snapshot, added, variant)
-        for fold in range(1, 6):
-            directory = args.reference / variant / f"fold_{fold}"
-            archived = pd.read_csv(directory / "test_predictions.csv",
-                                   keep_default_na=False).set_index("pair_id")
-            identity = ["gene_a", "gene_b", "label"]
-            if not archived[identity].equals(original[identity]):
-                raise ValueError(f"Original test predictions do not match the snapshot: {directory}")
-            added_probabilities = predict_added(MLP, directory, matrix, device)
-            predictions = pd.concat((archived, added[identity].assign(probability=added_probabilities)))
-            destination = args.output / variant / f"fold_{fold}"
-            destination.mkdir(parents=True)
-            predictions.to_csv(destination / "test_predictions.csv")
-            print(f"{variant} fold {fold}: evaluated {len(predictions):,} pairs.", flush=True)
-        del matrix
+    identity = ["gene_a", "gene_b", "label"]
+    for variant, fold, matrix in inputs_by_fold(args.snapshot, pairs, added, pca_dir):
+        directory = args.reference / variant / f"fold_{fold}"
+        archived = pd.read_csv(directory / "test_predictions.csv",
+                               keep_default_na=False).set_index("pair_id")
+        if not archived[identity].equals(original[identity]):
+            raise ValueError(f"Original test predictions do not match the snapshot: {directory}")
+        added_probabilities = predict_added(MLP, directory, matrix, device)
+        predictions = pd.concat((archived, added[identity].assign(probability=added_probabilities)))
+        destination = args.output / variant / f"fold_{fold}"
+        destination.mkdir(parents=True)
+        predictions.to_csv(destination / "test_predictions.csv")
+        print(f"{variant} fold {fold}: evaluated {len(predictions):,} pairs.", flush=True)
 
     compare(args.output, test)
     run = {
         "job_id": os.environ.get("PBS_JOBID"),
         "reference_job_id": reference.get("job_id"),
         "reference_results": str(args.reference),
+        "cohort_job_id": cohort_job_id,
+        "sequence": sequence_config,
         "snapshot_manifest_sha256": snapshot_hash,
         "upstream_revision": manifest["revision"],
         "sampling_seed": SAMPLING_SEED,

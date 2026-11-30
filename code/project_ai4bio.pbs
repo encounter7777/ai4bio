@@ -19,6 +19,7 @@ case "$STAGE" in
     *) echo "STAGE must be smoke or train" >&2; exit 2 ;;
 esac
 STUDY=${STUDY:-original}
+study_args=()
 case "$STUDY" in
     original)
         entrypoint=src/experiment.py
@@ -32,7 +33,13 @@ case "$STUDY" in
         entrypoint=src/bonus_imbalance.py
         job_dir="outputs/imbalance/$PBS_JOBID"
         ;;
-    *) echo "STUDY must be original, sequence_pca, or imbalance" >&2; exit 2 ;;
+    imbalance_pca)
+        entrypoint=src/bonus_imbalance.py
+        job_dir="outputs/imbalance_pca/$PBS_JOBID"
+        study_args=(--reference outputs/sequence_pca/train/11591203.node1/results
+                    --cohort outputs/imbalance/11594544.node1/results)
+        ;;
+    *) echo "STUDY must be original, sequence_pca, imbalance, or imbalance_pca" >&2; exit 2 ;;
 esac
 mkdir -p "$job_dir"
 exec > >(tee "$job_dir/job.log") 2>&1
@@ -51,7 +58,10 @@ export SINGULARITYENV_MPLCONFIGDIR="/mnt/code/$job_dir/matplotlib"
 export APPTAINERENV_MPLCONFIGDIR="/mnt/code/$job_dir/matplotlib"
 nvidia-smi > "$job_dir/nvidia-smi.txt"
 args=(--output "$job_dir/results")
-if [[ "$STAGE" == smoke && "$STUDY" != imbalance ]]; then
+if [[ "$STAGE" == smoke && "$entrypoint" != src/bonus_imbalance.py ]]; then
     args+=(--smoke)
+fi
+if (( ${#study_args[@]} )); then
+    args+=("${study_args[@]}")
 fi
 container python -u "$entrypoint" "${args[@]}"

@@ -48,3 +48,15 @@ qsub -l walltime=00:30:00 -v STUDY=imbalance project_ai4bio.pbs
 ```
 
 作业读取 HPC 上的原数据快照、标签表和 `outputs/train/11589396.node1/results/`。完成后回传 `code/outputs/imbalance/<JOBID>/`。结果目录含 `test_pairs.csv`、`test_genes.csv`、运行清单、各折预测及 `comparison/` 指标和图。
+
+### 128 维 PCA 对照
+
+在同一项 Bonus 中补齐 128 维下的配对结果。脚本复用 `11591203.node1` 的折内 PCA、标准化参数和十个检查点，并逐行比对已归档的 `11594544.node1` 测试集。样本或标签有差异时停止运行，便于直接比较两种序列表示在 1:10 条件下的结构增量。
+
+上传更新后的 `code/project_ai4bio.pbs` 和 `code/src/bonus_imbalance.py`，在 HPC 的 `ai4bio/code/` 运行：
+
+```bash
+qsub -l walltime=00:30:00 -v STUDY=imbalance_pca project_ai4bio.pbs
+```
+
+作业完成后回传 `code/outputs/imbalance_pca/<JOBID>/`。HPC 需保有上述两次作业的结果目录和原数据快照。
