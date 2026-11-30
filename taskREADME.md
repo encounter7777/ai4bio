@@ -11,10 +11,10 @@
 
 ## 中文报告
 
-- [报告 PDF](report/cn/main.pdf) 和 [LaTeX 入口](report/cn/main.tex) 已交付。正文分为引言、相关工作、方法、实验和结论。扩充版为 10 页，包含 5 幅图和 16 条参考文献，引用由 `report/cn/references.bib` 管理。
+- [报告 PDF](report/cn/main.pdf) 和 [LaTeX 入口](report/cn/main.tex) 已交付。正文分为引言、相关工作、方法、实验和结论。修订版为 11 页，包含 6 幅图和 16 条参考文献，引用由 `report/cn/references.bib` 管理。
 - 报告采用正式作业 `11589396.node1` 的结果。已根据十份逐样本预测独立复算 AUROC、AP 和 F1，并核对均值、标准差和逐折配对差值。
 - 新增按负例来源比较误报率的分析。可用 `python report/cn/make_figures.py` 重新生成图表并打印负例来源统计（需要 NumPy、Matplotlib 和 scikit-learn）。
-- 在 `report/cn/` 中依次运行 `xelatex main.tex`、`bibtex main`、`xelatex main.tex`、`xelatex main.tex` 可重新编译。
+- 在 `report/cn/` 中运行 `latexmk main.tex`，由项目配置选用 XeLaTeX 并自动运行 BibTeX。手动编译时，依次运行 `xelatex main.tex`、`bibtex main`、`xelatex main.tex`、`xelatex main.tex`。
 - HPC 上的数据快照和环境校验文件仍待回传，清单见 [code/README.md](code/README.md)。
 
 ## 补充实验：128 维序列 PCA 的结构消融
@@ -33,4 +33,18 @@ qsub -l walltime=00:30:00 -v STUDY=sequence_pca,STAGE=smoke project_ai4bio.pbs
 qsub -l walltime=06:00:00 -v STUDY=sequence_pca,STAGE=train project_ai4bio.pbs
 ```
 
-将 `code/outputs/sequence_pca/train/<JOBID>/` 回传到本地对应路径。正式目录包含运行清单、逐折 PCA 参数、训练日志、检查点、逐样本预测及配对比较。分析时将按折比较 128 维和原 1,024 维设置下的「完整模型减无结构模型」指标差值。
+补充作业 `11591203.node1` 已完成并回传。已复算两次正式作业的 20 份逐样本预测，核对了相同的外层测试集，并把 128 维与原 1,024 维的配对结果及对照图写入中文版报告。
+
+## Bonus：1:10 不平衡测试集
+
+保留原正式作业 `11589396.node1` 的外层测试集（4,736 个正例、4,732 个负例），补抽 42,628 个假定负例，得到 4,736 个正例和 47,360 个负例。候选池由具备结构、序列及 PPI 特征的基因构成，排除自配对、原始 SL 和 non-SL 表中的基因对及原快照全部基因对。使用种子 2026，对规范化的无序基因对均匀无放回采样。基因可以在训练和测试中重复出现。通路、复合物、同源性等信息不参与赋标签。
+
+复用原 1,024 维设置下的十个模型检查点、标准化参数和原测试集预测，只对新增基因对做推理。以共同的 1:10 测试集计算 AUROC、AP、F1@0.5 和逐折配对差值。
+
+上传 `code/project_ai4bio.pbs` 和 `code/src/bonus_imbalance.py` 到原项目位置。从 HPC 上的 `ai4bio/code/` 运行：
+
+```bash
+qsub -l walltime=00:30:00 -v STUDY=imbalance project_ai4bio.pbs
+```
+
+作业读取 HPC 上的原数据快照、标签表和 `outputs/train/11589396.node1/results/`。完成后回传 `code/outputs/imbalance/<JOBID>/`。结果目录含 `test_pairs.csv`、`test_genes.csv`、运行清单、各折预测及 `comparison/` 指标和图。

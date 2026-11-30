@@ -1,0 +1,91 @@
+\relax 
+\providecommand\hyper@newdestlabel[2]{}
+\providecommand*\HyPL@Entry[1]{}
+\citation{feng2024}
+\citation{huang2025}
+\citation{oneil2017}
+\citation{wang2022}
+\citation{elkan2008}
+\HyPL@Entry{0<</S/D>>}
+\@writefile{toc}{\contentsline {section}{\numberline {1}引言}{1}{section.1}\protected@file@percent }
+\citation{cai2020,kg4sl2021}
+\citation{huang2025}
+\citation{jumper2021,varadi2022}
+\citation{huang2025,grover2016}
+\citation{rives2021}
+\citation{park2012}
+\citation{feng2024}
+\citation{davis2006,saito2015}
+\citation{structdata,structcode}
+\@writefile{toc}{\contentsline {section}{\numberline {2}相关工作}{2}{section.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.1}合成致死预测与负样本}{2}{subsection.2.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.2}序列、结构与网络表示}{2}{subsection.2.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.3}基因对级划分与评估口径}{2}{subsection.2.3}\protected@file@percent }
+\citation{structcode}
+\@writefile{toc}{\contentsline {section}{\numberline {3}方法}{3}{section.3}\protected@file@percent }
+\newlabel{sec:method}{{3}{3}{方法}{section.3}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.1}数据来源与基因对构建}{3}{subsection.3.1}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces 划分前的基因对池。底部两类共同组成 23,668 个负例。}}{3}{figure.1}\protected@file@percent }
+\newlabel{fig:composition}{{1}{3}{划分前的基因对池。底部两类共同组成 23,668 个负例。}{figure.1}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.2}输入特征与模型}{3}{subsection.3.2}\protected@file@percent }
+\citation{structcode}
+\citation{huang2025}
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.3}数据划分与训练}{4}{subsection.3.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.4}128 维序列表示的补充消融}{4}{subsection.3.4}\protected@file@percent }
+\newlabel{sec:pca_method}{{3.4}{4}{128 维序列表示的补充消融}{subsection.3.4}{}}
+\citation{davis2006,saito2015}
+\@writefile{toc}{\contentsline {section}{\numberline {4}实验结果与讨论}{5}{section.4}\protected@file@percent }
+\newlabel{sec:experiment}{{4}{5}{实验结果与讨论}{section.4}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.1}评价指标}{5}{subsection.4.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.2}原始 1,024 维序列表示的结构消融}{5}{subsection.4.2}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {1}{\ignorespaces 原始 1,024 维序列表示的测试结果（五折均值 $\pm $ 标准差）}}{5}{table.1}\protected@file@percent }
+\newlabel{tab:summary}{{1}{5}{原始 1,024 维序列表示的测试结果（五折均值 $\pm $ 标准差）}{table.1}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {2}{\ignorespaces 同一折中完整模型减去消融模型的指标差值}}{5}{table.2}\protected@file@percent }
+\newlabel{tab:paired}{{2}{5}{同一折中完整模型减去消融模型的指标差值}{table.2}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces 五组配对模型在同一个外层测试集上的指标差值。纵轴单位为百分点。零线下方表示去掉结构特征的模型得分较高。}}{6}{figure.2}\protected@file@percent }
+\newlabel{fig:deltas}{{2}{6}{五组配对模型在同一个外层测试集上的指标差值。纵轴单位为百分点。零线下方表示去掉结构特征的模型得分较高。}{figure.2}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.3}1,024 维设置下的排序与分类错误}{6}{subsection.4.3}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces 各折模型在共同测试集上的 ROC 和 PR 曲线局部放大图。每条曲线对应一个训练折，颜色区分模型版本。表~\ref {tab:summary} 中的指标使用全部测试预测计算。}}{6}{figure.3}\protected@file@percent }
+\newlabel{fig:ranking}{{3}{6}{各折模型在共同测试集上的 ROC 和 PR 曲线局部放大图。每条曲线对应一个训练折，颜色区分模型版本。表~\ref {tab:summary} 中的指标使用全部测试预测计算。}{figure.3}{}}
+\@writefile{toc}{\contentsline {paragraph}{按负例来源检查误报}{6}{paragraph*.1}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces 在阈值 0.5 下，各折模型的误报和漏报数量。误报及漏报均以测试集记录的标签为准。}}{7}{figure.4}\protected@file@percent }
+\newlabel{fig:errors}{{4}{7}{在阈值 0.5 下，各折模型的误报和漏报数量。误报及漏报均以测试集记录的标签为准。}{figure.4}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {3}{\ignorespaces 按负例来源划分的平均误报率（阈值 0.5，五折均值）}}{7}{table.3}\protected@file@percent }
+\newlabel{tab:negative_sources}{{3}{7}{按负例来源划分的平均误报率（阈值 0.5，五折均值）}{table.3}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.4}1,024 维设置下的验证损失与模型选择}{7}{subsection.4.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.5}128 维 PCA 序列表示的结构消融}{7}{subsection.4.5}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {5}{\ignorespaces 两种输入设置下五折验证损失的变化。圆点标出该折用于测试的最低验证损失检查点。}}{8}{figure.5}\protected@file@percent }
+\newlabel{fig:validation}{{5}{8}{两种输入设置下五折验证损失的变化。圆点标出该折用于测试的最低验证损失检查点。}{figure.5}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {4}{\ignorespaces 128 维 PCA 序列表示的测试结果（五折均值 $\pm $ 标准差）}}{8}{table.4}\protected@file@percent }
+\newlabel{tab:pca_summary}{{4}{8}{128 维 PCA 序列表示的测试结果（五折均值 $\pm $ 标准差）}{table.4}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {6}{\ignorespaces 两种序列表示的逐折结构增量。差值为完整模型减去无结构模型，单位为百分点。每个面板同时显示两种设置，纵轴范围随指标而异。}}{8}{figure.6}\protected@file@percent }
+\newlabel{fig:sequence_deltas}{{6}{8}{两种序列表示的逐折结构增量。差值为完整模型减去无结构模型，单位为百分点。每个面板同时显示两种设置，纵轴范围随指标而异。}{figure.6}{}}
+\citation{huang2025}
+\citation{structcode}
+\citation{structcode}
+\citation{huang2025}
+\citation{huang2025}
+\citation{rives2021}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.6}与论文结果的对照}{9}{subsection.4.6}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.7}序列维度为何可能改变结构特征的增量}{9}{subsection.4.7}\protected@file@percent }
+\bibstyle{unsrtnat}
+\bibdata{references}
+\bibcite{feng2024}{{1}{2024}{{Feng et~al.}}{{Feng, Long, Wang, Ouyang, Li, Wu, and Zheng}}}
+\bibcite{huang2025}{{2}{2025}{{Huang et~al.}}{{Huang, Yuan, Li, Xing, and Li}}}
+\bibcite{oneil2017}{{3}{2017}{{O'Neil et~al.}}{{O'Neil, Bailey, and Hieter}}}
+\bibcite{wang2022}{{4}{2022}{{Wang et~al.}}{{Wang, Wu, Huang, Wang, Zhang, Liu, and Zheng}}}
+\bibcite{elkan2008}{{5}{2008}{{Elkan and Noto}}{{}}}
+\bibcite{cai2020}{{6}{2020}{{Cai et~al.}}{{Cai, Chen, Fang, Wu, and Hao}}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.8}适用范围与复现记录}{10}{subsection.4.8}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {5}结论}{10}{section.5}\protected@file@percent }
+\bibcite{kg4sl2021}{{7}{2021}{{Wang et~al.}}{{Wang, Xu, Li, Wang, Zhang, Liu, et~al.}}}
+\bibcite{jumper2021}{{8}{2021}{{Jumper et~al.}}{{Jumper, Evans, Pritzel, et~al.}}}
+\bibcite{varadi2022}{{9}{2022}{{Varadi et~al.}}{{Varadi, Anyango, Deshpande, et~al.}}}
+\bibcite{grover2016}{{10}{2016}{{Grover and Leskovec}}{{}}}
+\bibcite{rives2021}{{11}{2021}{{Rives et~al.}}{{Rives, Meier, Sercu, et~al.}}}
+\bibcite{park2012}{{12}{2012}{{Park and Marcotte}}{{}}}
+\bibcite{davis2006}{{13}{2006}{{Davis and Goadrich}}{{}}}
+\bibcite{saito2015}{{14}{2015}{{Saito and Rehmsmeier}}{{}}}
+\bibcite{structdata}{{15}{}{{Struct2SL authors}}{{}}}
+\bibcite{structcode}{{16}{}{{Struct2SL authors}}{{}}}
+\gdef \@abspage@last{11}

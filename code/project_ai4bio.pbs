@@ -28,7 +28,11 @@ case "$STUDY" in
         entrypoint=src/sequence_pca.py
         job_dir="outputs/sequence_pca/$STAGE/$PBS_JOBID"
         ;;
-    *) echo "STUDY must be original or sequence_pca" >&2; exit 2 ;;
+    imbalance)
+        entrypoint=src/bonus_imbalance.py
+        job_dir="outputs/imbalance/$PBS_JOBID"
+        ;;
+    *) echo "STUDY must be original, sequence_pca, or imbalance" >&2; exit 2 ;;
 esac
 mkdir -p "$job_dir"
 exec > >(tee "$job_dir/job.log") 2>&1
@@ -47,7 +51,7 @@ export SINGULARITYENV_MPLCONFIGDIR="/mnt/code/$job_dir/matplotlib"
 export APPTAINERENV_MPLCONFIGDIR="/mnt/code/$job_dir/matplotlib"
 nvidia-smi > "$job_dir/nvidia-smi.txt"
 args=(--output "$job_dir/results")
-if [[ "$STAGE" == smoke ]]; then
+if [[ "$STAGE" == smoke && "$STUDY" != imbalance ]]; then
     args+=(--smoke)
 fi
 container python -u "$entrypoint" "${args[@]}"

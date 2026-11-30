@@ -1,0 +1,103 @@
+\begin{thebibliography}{16}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi: #1}\else
+  \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[Feng et~al.(2024)Feng, Long, Wang, Ouyang, Li, Wu, and Zheng]{feng2024}
+Yimiao Feng, Yahui Long, He~Wang, Yang Ouyang, Quan Li, Min Wu, and Jie Zheng.
+\newblock Benchmarking machine learning methods for synthetic lethality prediction in cancer.
+\newblock \emph{Nature Communications}, 15:\penalty0 9058, 2024.
+\newblock \doi{10.1038/s41467-024-52900-7}.
+
+\bibitem[Huang et~al.(2025)Huang, Yuan, Li, Xing, and Li]{huang2025}
+Yurui Huang, Ruzhe Yuan, Yaxuan Li, Zheming Xing, and Junyi Li.
+\newblock {Struct2SL}: Synthetic lethality prediction based on {AlphaFold2} structure information and multilayer perceptron.
+\newblock \emph{Computational and Structural Biotechnology Journal}, 27:\penalty0 1570--1577, 2025.
+\newblock \doi{10.1016/j.csbj.2025.04.012}.
+
+\bibitem[O'Neil et~al.(2017)O'Neil, Bailey, and Hieter]{oneil2017}
+Nigel~J. O'Neil, Melanie~L. Bailey, and Philip Hieter.
+\newblock Synthetic lethality and cancer.
+\newblock \emph{Nature Reviews Genetics}, 18:\penalty0 613--623, 2017.
+\newblock \doi{10.1038/nrg.2017.47}.
+
+\bibitem[Wang et~al.(2022)Wang, Wu, Huang, Wang, Zhang, Liu, and Zheng]{wang2022}
+Jie Wang, Min Wu, Xuhui Huang, Li~Wang, Sophia Zhang, Hui Liu, and Jie Zheng.
+\newblock {SynLethDB 2.0}: A web-based knowledge graph database on synthetic lethality for novel anticancer drug discovery.
+\newblock \emph{Database}, 2022:\penalty0 baac030, 2022.
+\newblock \doi{10.1093/database/baac030}.
+
+\bibitem[Elkan and Noto(2008)]{elkan2008}
+Charles Elkan and Keith Noto.
+\newblock Learning classifiers from only positive and unlabeled data.
+\newblock In \emph{Proceedings of the ACM SIGKDD International Conference on Knowledge Discovery and Data Mining}, pages 213--220, 2008.
+\newblock \doi{10.1145/1401890.1401920}.
+
+\bibitem[Cai et~al.(2020)Cai, Chen, Fang, Wu, and Hao]{cai2020}
+Ruichu Cai, Xuexin Chen, Yuan Fang, Min Wu, and Yuexing Hao.
+\newblock Dual-dropout graph convolutional network for predicting synthetic lethality in human cancers.
+\newblock \emph{Bioinformatics}, 36:\penalty0 4458--4465, 2020.
+\newblock \doi{10.1093/bioinformatics/btaa211}.
+
+\bibitem[Wang et~al.(2021)Wang, Xu, Li, Wang, Zhang, Liu, et~al.]{kg4sl2021}
+Shike Wang, Fan Xu, Yunyang Li, Jie Wang, Ke~Zhang, Yong Liu, et~al.
+\newblock {KG4SL}: Knowledge graph neural network for synthetic lethality prediction in human cancers.
+\newblock \emph{Bioinformatics}, 37:\penalty0 i418--i425, 2021.
+\newblock \doi{10.1093/bioinformatics/btab271}.
+
+\bibitem[Jumper et~al.(2021)Jumper, Evans, Pritzel, et~al.]{jumper2021}
+John Jumper, Richard Evans, Alexander Pritzel, et~al.
+\newblock Highly accurate protein structure prediction with {AlphaFold}.
+\newblock \emph{Nature}, 596:\penalty0 583--589, 2021.
+\newblock \doi{10.1038/s41586-021-03819-2}.
+
+\bibitem[Varadi et~al.(2022)Varadi, Anyango, Deshpande, et~al.]{varadi2022}
+Mihaly Varadi, Stephen Anyango, Mandar Deshpande, et~al.
+\newblock {AlphaFold} protein structure database: Massively expanding the structural coverage of protein-sequence space with high-accuracy models.
+\newblock \emph{Nucleic Acids Research}, 50:\penalty0 D439--D444, 2022.
+\newblock \doi{10.1093/nar/gkab1061}.
+
+\bibitem[Grover and Leskovec(2016)]{grover2016}
+Aditya Grover and Jure Leskovec.
+\newblock {node2vec}: Scalable feature learning for networks.
+\newblock In \emph{Proceedings of the ACM SIGKDD International Conference on Knowledge Discovery and Data Mining}, pages 855--864, 2016.
+\newblock \doi{10.1145/2939672.2939754}.
+
+\bibitem[Rives et~al.(2021)Rives, Meier, Sercu, et~al.]{rives2021}
+Alexander Rives, Joshua Meier, Tom Sercu, et~al.
+\newblock Biological structure and function emerge from scaling unsupervised learning to 250 million protein sequences.
+\newblock \emph{Proceedings of the National Academy of Sciences}, 118:\penalty0 e2016239118, 2021.
+\newblock \doi{10.1073/pnas.2016239118}.
+
+\bibitem[Park and Marcotte(2012)]{park2012}
+Yungki Park and Edward~M. Marcotte.
+\newblock Flaws in evaluation schemes for pair-input computational predictions.
+\newblock \emph{Nature Methods}, 9:\penalty0 1134--1136, 2012.
+\newblock \doi{10.1038/nmeth.2259}.
+
+\bibitem[Davis and Goadrich(2006)]{davis2006}
+Jesse Davis and Mark Goadrich.
+\newblock The relationship between precision-recall and {ROC} curves.
+\newblock In \emph{Proceedings of the International Conference on Machine Learning}, pages 233--240, 2006.
+\newblock \doi{10.1145/1143844.1143874}.
+
+\bibitem[Saito and Rehmsmeier(2015)]{saito2015}
+Takaya Saito and Marc Rehmsmeier.
+\newblock The precision-recall plot is more informative than the {ROC} plot when evaluating binary classifiers on imbalanced datasets.
+\newblock \emph{PLOS ONE}, 10:\penalty0 e0118432, 2015.
+\newblock \doi{10.1371/journal.pone.0118432}.
+
+\bibitem[{Struct2SL authors}({\natexlab{a}})]{structdata}
+{Struct2SL authors}.
+\newblock {Struct2SL} processed data.
+\newblock Figshare, version 2, {\natexlab{a}}.
+
+\bibitem[{Struct2SL authors}({\natexlab{b}})]{structcode}
+{Struct2SL authors}.
+\newblock {Struct2SL} released python implementation.
+\newblock GitHub, {\natexlab{b}}.
+\newblock URL \url{https://github.com/hyr-hit/Struct2SL/tree/ac6a825e1d8bd297ece53dcdf31f9c00cfb5456f}.
+
+\end{thebibliography}

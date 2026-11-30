@@ -14,6 +14,7 @@ REPORT = Path(__file__).resolve().parent
 PROJECT = REPORT.parents[1]
 DEFAULT_NON_SL = PROJECT / "data/Struct2SL_process_data/Struct2SL/Human_nonSL.csv"
 DEFAULT_RESULTS = PROJECT / "code/outputs/train/11589396.node1/results"
+DEFAULT_PCA_RESULTS = PROJECT / "code/outputs/sequence_pca/train/11591203.node1/results"
 VARIANTS = ("full", "no_structure")
 LABELS = ("Full features", "Without structure")
 COLORS = ("#1E6091", "#C5542D")
@@ -59,6 +60,26 @@ def paired_deltas(results):
            ylim=(-1.04, 0.14))
     ax.legend(loc="lower right", ncol=3)
     save(fig, "paired_deltas")
+
+
+def sequence_representation_deltas(original, compressed):
+    rows_by_setting = [
+        read_csv(path / "comparison/paired_metrics.csv") for path in (original, compressed)
+    ]
+    if any([int(row["fold"]) for row in rows] != list(FOLDS) for rows in rows_by_setting):
+        raise ValueError("Both sequence settings must contain the same five folds.")
+    fig, axes = plt.subplots(1, 3, figsize=(8.5, 3.2), layout="constrained")
+    for ax, metric, title in zip(axes, ("auroc", "ap", "f1_at_05"), ("AUROC", "AP", "F1 at 0.5")):
+        ax.axhline(0, color="#54636D", linestyle="--", linewidth=1)
+        for rows, label, color, marker in zip(
+            rows_by_setting, ("Original 1,024-d", "128-d PCA"), COLORS, ("o", "s"),
+        ):
+            deltas = [100 * float(row[f"{metric}_delta"]) for row in rows]
+            ax.plot(list(FOLDS), deltas, color=color, marker=marker, label=label)
+        ax.set(title=title, xlabel="Training fold", xticks=list(FOLDS))
+    axes[0].set_ylabel("Full minus ablated (pp)")
+    axes[2].legend(loc="lower right", fontsize=8)
+    save(fig, "sequence_representation_deltas")
 
 
 def read_predictions(results):
@@ -145,6 +166,7 @@ def report_errors_by_negative_source(runs, shared_labels, non_sl_path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--results", type=Path, default=DEFAULT_RESULTS)
+    parser.add_argument("--pca-results", type=Path, default=DEFAULT_PCA_RESULTS)
     parser.add_argument("--non-sl", type=Path, default=DEFAULT_NON_SL)
     args = parser.parse_args()
     results = args.results
@@ -155,6 +177,7 @@ def main():
     runs, shared_labels = read_predictions(results)
     data_composition()
     paired_deltas(results)
+    sequence_representation_deltas(results, args.pca_results)
     ranking_curves(runs)
     validation_curves(results)
     classification_errors(runs)
