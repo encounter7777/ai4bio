@@ -55,6 +55,9 @@ case "$STUDY" in
         entrypoint=src/verify_pair_symmetry.py
         job_dir="outputs/fusion_symmetry/$PBS_JOBID"
         study_args=(--results "$FUSION_RESULTS")
+        if [[ -n "${FUSION_REFERENCE:-}" ]]; then
+            study_args+=(--baseline "$FUSION_REFERENCE")
+        fi
         ;;
     *) echo "Invalid STUDY. Choose original, sequence_pca, imbalance, imbalance_pca, fusion, or fusion_symmetry." >&2; exit 2 ;;
 esac

@@ -1,7 +1,8 @@
-"""Measure the effect of swapping gene order in trained modality fusion models."""
+"""Compare gene-order sensitivity in the concatenation baseline and the fusion models."""
 import argparse
 import json
 import os
+import sys
 from functools import partial
 from pathlib import Path
 
@@ -16,6 +17,26 @@ from prepare import checksum
 
 ATOL = 1e-6
 THRESHOLD = 0.5
+
+
+def load_concat_baseline(directory, upstream, snapshot_manifest, fusion_run):
+    manifest_path = directory / "run_manifest.json"
+    baseline = json.loads(manifest_path.read_text())
+    digest = checksum(manifest_path)
+    match_fields = ("snapshot_manifest_sha256", "upstream_revision", "smoke", "epochs", "seed")
+    if ("seconds" not in baseline or baseline.get("sequence") is not None
+            or baseline.get("hidden_sizes") != [256, 128, 64]
+            or any(baseline.get(key) != fusion_run[key] for key in match_fields)):
+        raise ValueError("Use a completed original concatenation run with the same snapshot, stage, and seed.")
+    recorded = fusion_run.get("reference")
+    if recorded is not None and digest != recorded["run_manifest_sha256"]:
+        raise ValueError("The baseline does not match the reference recorded by the fusion run.")
+    if checksum(upstream / "Struct2SL.py") != snapshot_manifest["upstream_script_sha256"]:
+        raise ValueError("Upstream MLP source differs from the snapshot.")
+    sys.path.insert(0, str(upstream.resolve()))
+    from Struct2SL import MLP
+
+    return MLP, {"results": str(directory), "job_id": baseline.get("job_id"), "run_manifest_sha256": digest}
 
 
 def evaluate_fold(model_class, directory, test, matrix_ab, matrix_ba, device, destination):
@@ -48,6 +69,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--snapshot", type=Path, default=Path("../data/processed/struct2sl"))
     parser.add_argument("--results", type=Path, required=True, help="Completed modality_fusion.py results directory.")
+    parser.add_argument("--baseline", type=Path, help="Concatenation results; defaults to the fusion run's reference.")
+    parser.add_argument("--upstream", type=Path, default=Path("environment/upstream"))
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--device", choices=("cuda", "cpu"), default="cuda")
     args = parser.parse_args()
@@ -60,6 +83,18 @@ def main():
         raise ValueError("The fusion results were trained on a different snapshot.")
     if "seconds" not in reference or set(reference.get("parameter_counts", {})) != set(METHODS):
         raise ValueError("Use a completed modality fusion run.")
+
+    baseline = args.baseline
+    if baseline is None and reference.get("reference") is not None:
+        baseline = Path(reference["reference"]["results"])
+    if baseline is None and not reference["smoke"]:
+        raise ValueError("Specify --baseline for a formal fusion run without a recorded concatenation reference.")
+    sources = {}
+    concat_model = baseline_info = None
+    if baseline is not None:
+        concat_model, baseline_info = load_concat_baseline(baseline, args.upstream, manifest, reference)
+        sources["concat"] = baseline
+    sources.update({method: args.results / method for method in METHODS})
 
     test = pairs.loc[pairs.validation_fold == 0, ["gene_a", "gene_b", "label"]]
     if test.empty or not test.gene_a.lt(test.gene_b).all():
@@ -80,15 +115,15 @@ def main():
         matrix_ab = pair_matrix(args.snapshot, test, variant)
         matrix_ba = pair_matrix(args.snapshot, swapped, variant)
         widths = [manifest["widths"][group] for group in MODALITIES[variant]]
-        for method in METHODS:
-            model_class = partial(FusionMLP, widths=widths, method=method)
+        for method, source in sources.items():
+            model_class = concat_model if method == "concat" else partial(FusionMLP, widths=widths, method=method)
             for fold in range(1, 6):
-                relative = Path(method) / variant / f"fold_{fold}"
-                destination = args.output / "predictions" / relative.with_suffix(".csv.gz")
-                metrics = evaluate_fold(model_class, args.results / relative, test, matrix_ab, matrix_ba,
+                relative = Path(variant) / f"fold_{fold}"
+                destination = args.output / "predictions" / method / relative.with_suffix(".csv.gz")
+                metrics = evaluate_fold(model_class, source / relative, test, matrix_ab, matrix_ba,
                                         device, destination)
                 rows.append({"fusion": method, "variant": variant, "fold": fold, **metrics})
-                print(f"{relative}: {metrics['n_over_atol']}/{len(test)} pairs exceed {ATOL:g}; "
+                print(f"{method}/{relative}: {metrics['n_over_atol']}/{len(test)} pairs exceed {ATOL:g}; "
                       f"{metrics['n_flips']} class flips", flush=True)
 
     folds = pd.DataFrame(rows)
@@ -102,6 +137,7 @@ def main():
         "job_id": os.environ.get("PBS_JOBID"), "source_results": str(args.results),
         "source_job_id": reference.get("job_id"), "source_smoke": reference["smoke"],
         "source_manifest_sha256": checksum(reference_path),
+        "concat_reference": baseline_info,
         "snapshot_manifest_sha256": snapshot_digest, "test_pairs": len(test),
         "absolute_tolerance": ATOL, "classification_threshold": THRESHOLD,
         "protocol": "swap raw endpoint features before applying the saved fold scaler; evaluate both orders",
