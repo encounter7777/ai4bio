@@ -17,6 +17,7 @@ DEFAULT_RESULTS = PROJECT / "code/outputs/train/11589396.node1/results"
 DEFAULT_PCA_RESULTS = PROJECT / "code/outputs/sequence_pca/train/11591203.node1/results"
 DEFAULT_IMBALANCE_RESULTS = PROJECT / "code/outputs/imbalance/11594544.node1/results"
 DEFAULT_IMBALANCE_PCA_RESULTS = PROJECT / "code/outputs/imbalance_pca/11594577.node1/results"
+DEFAULT_FUSION_RESULTS = PROJECT / "code/outputs/fusion/train/11653629.node1/results"
 VARIANTS = ("full", "no_structure")
 LABELS = ("Full features", "Without structure")
 COLORS = ("#1E6091", "#C5542D")
@@ -82,6 +83,28 @@ def sequence_representation_deltas(original, compressed, name="sequence_represen
     axes[0].set_ylabel("Full minus ablated (pp)")
     axes[2].legend(loc="lower right", fontsize=8)
     save(fig, name)
+
+
+def modality_fusion_deltas(results):
+    rows = read_csv(results / "comparison/paired_metrics.csv")
+    deltas = {(row["fusion"], row["metric"], int(row["fold"])):
+              100 * float(row["full_minus_no_structure"]) for row in rows}
+    methods = (
+        ("concat", "Concatenation", "#526779", "o"),
+        ("gated", "Gated fusion", "#1E6091", "s"),
+        ("late_mean", "Late logit mean", "#C5542D", "^"),
+    )
+    fig, axes = plt.subplots(1, 3, figsize=(8.5, 3.25), sharey=True, layout="constrained")
+    for ax, metric, title in zip(axes, ("auroc", "ap", "f1_at_05"), ("AUROC", "AP", "F1 at 0.5")):
+        ax.axhline(0, color="#54636D", linestyle="--", linewidth=1)
+        for method, label, color, marker in methods:
+            ax.plot(list(FOLDS), [deltas[method, metric, fold] for fold in FOLDS],
+                    label=label, color=color, marker=marker)
+        ax.set(title=title, xlabel="Training fold", xticks=list(FOLDS))
+    axes[0].set_ylabel("Full minus ablated (pp)")
+    handles, labels = axes[0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="outside lower center", ncol=3)
+    save(fig, "modality_fusion_deltas")
 
 
 def read_predictions(results):
@@ -205,6 +228,7 @@ def main():
     parser.add_argument("--pca-results", type=Path, default=DEFAULT_PCA_RESULTS)
     parser.add_argument("--imbalance-results", type=Path, default=DEFAULT_IMBALANCE_RESULTS)
     parser.add_argument("--imbalance-pca-results", type=Path, default=DEFAULT_IMBALANCE_PCA_RESULTS)
+    parser.add_argument("--fusion-results", type=Path, default=DEFAULT_FUSION_RESULTS)
     parser.add_argument("--non-sl", type=Path, default=DEFAULT_NON_SL)
     args = parser.parse_args()
     results = args.results
@@ -216,6 +240,7 @@ def main():
     data_composition()
     paired_deltas(results)
     sequence_representation_deltas(results, args.pca_results)
+    modality_fusion_deltas(args.fusion_results)
     sequence_representation_deltas(args.imbalance_results, args.imbalance_pca_results,
                                    "imbalance_paired_deltas")
     imbalance_false_positives(args.imbalance_results, args.imbalance_pca_results, shared_labels)

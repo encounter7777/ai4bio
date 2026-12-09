@@ -1,0 +1,22 @@
+#!/bin/bash
+#PBS -N struct2sl_swap
+#PBS -q pub_gpu
+#PBS -l nodes=1:public:v100:ppn=8:gpus=1
+#PBS -l mem=64gb
+#PBS -l walltime=00:30:00
+#PBS -j oe
+
+set -euo pipefail
+: "${PBS_JOBID:?Submit with qsub}"
+printf 'Started swap job %s on %s\n' "$PBS_JOBID" "$(hostname)"
+
+cd "${PROJECT_DIR:-${PBS_O_WORKDIR:-/home_data/home/sist/weifs2024/Codes/fsz/ai4bio/code}}"
+export PROJECT_DIR="$PWD"
+export STUDY=fusion_symmetry
+export FUSION_RESULTS="${FUSION_RESULTS:-outputs/fusion/train/11653629.node1/results}"
+if [[ ! -s "$FUSION_RESULTS/run_manifest.json" ]]; then
+    printf 'Missing fusion training manifest: %s/run_manifest.json\n' "$FUSION_RESULTS" >&2
+    exit 1
+fi
+
+exec /bin/bash ./project_ai4bio.pbs

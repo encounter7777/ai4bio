@@ -92,21 +92,18 @@ qsub -v STUDY=fusion,STAGE=train project_ai4bio.pbs
 
 基线归档移到其他位置时，可在 `qsub -v` 中加入 `FUSION_REFERENCE=基线结果目录`。
 
-完成后回传 `code/outputs/fusion/train/<JOBID>/`。`results/comparison/` 包含 AUROC、AP、F1@0.5 的逐折结果、配对差值及五折均值和标准差。各模型目录保留逐样本预测、检查点和标准化参数。结果回传后可据此补充报告。
+正式融合归档已回传至 `code/outputs/fusion/train/11653629.node1/`。已从两种融合方法和原拼接基线的 30 份逐样本预测复算指标，核对了共同的 9,468 个外层测试基因对。中文版报告加入融合方法、配对消融表和逐折结构增量图，图可由 `python report/cn/make_figures.py` 重绘。
 
 ## 基因对换序验证
 
 换序验证比较原拼接基线 `concat`、门控融合 `gated` 和后期融合 `late_mean`。每种方法都复用有结构与无结构各五折的检查点，共 30 个模型。在同一外层测试集上，按原始 `(A, B)` 和交换后的 `(B, A)` 分别推理。交换发生在折内标准化之前，基因对 ID、标签和行顺序保持一致。评估直接送入两种顺序的特征，跳过数据准备阶段的基因名排序，以测量模型对输入顺序的敏感程度。
 
-将更新后的 `code/project_ai4bio.pbs` 和新增的 `code/src/verify_pair_symmetry.py` 上传到 HPC 原项目位置。等正式融合实验完成后，在 `ai4bio/code/` 运行以下命令，把 `fusion_job` 换成实际的融合训练作业号。此作业只做推理，复用同一 Singularity 镜像和数据快照。
+将 [fusion_symmetry.pbs](code/fusion_symmetry.pbs) 同步到 HPC 的 `ai4bio/code/`。它调用此前已同步的 `project_ai4bio.pbs` 和 `src/verify_pair_symmetry.py`，默认读取正式融合归档 `11653629.node1`。从 `ai4bio/code/` 提交以下批作业，使用一张 V100，复用已有的 Singularity 镜像和数据快照。
 
 ```bash
-fusion_job=FUSION_TRAIN_JOB_ID
-qsub -l walltime=00:30:00 \
-  -v "STUDY=fusion_symmetry,FUSION_RESULTS=outputs/fusion/train/${fusion_job}/results" \
-  project_ai4bio.pbs
+qsub fusion_symmetry.pbs
 ```
 
-脚本从融合训练清单读取拼接基线的位置，默认对应作业 `11589396.node1`。若归档已移动，在 `qsub -v` 中追加 `FUSION_REFERENCE=拼接基线结果目录`。作业会核对基线清单、共同快照和逐折测试样本。
+PBS 启动脚本后会在作业标准输出写入 `Started swap job`。脚本从融合训练清单读取拼接基线的位置，当前对应作业 `11589396.node1`。如果归档已移动，可在 `qsub -v` 中指定 `FUSION_RESULTS` 或 `FUSION_REFERENCE`。作业会核对基线清单、共同快照和逐折测试样本。
 
 作业完成后回传 `code/outputs/fusion_symmetry/<JOBID>/`。`results/fold_metrics.csv` 记录每折的平均与最大概率差、差值超过 `1e-6` 的比例，以及分类阈值为 0.5 时的翻转率。`results/summary.csv` 汇总每种融合方式及其消融版本，并记录原顺序预测与归档预测的最大重放差异。`results/predictions/` 保存两种顺序的逐样本概率，可用于复算和补写报告。
