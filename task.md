@@ -33,5 +33,5 @@ code中要写和维护自己的README.md。
 ### 3【passed】
 按照CS290Y_2026_ProjectScoringScheme.pdf的要求，设当修改report（本人房仕章 2026E8018482015），以及写一个项目README.md（包括中文版README-cn.md）。还要更新一下code\README.md，详细一点，介绍数据集构建及实验过程，以及如何在普通linux环境复现。
 
-### 4
+### 4【passed】
 探究结构特征带来的作用，使用不同的模态融合方式，不要直接拼接呢？部署代码，我运行完结果回传，然后补充进报告。

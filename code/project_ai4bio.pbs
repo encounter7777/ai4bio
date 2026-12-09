@@ -50,7 +50,13 @@ case "$STUDY" in
             study_args=(--reference "$reference")
         fi
         ;;
-    *) echo "STUDY must be original, sequence_pca, imbalance, imbalance_pca, or fusion" >&2; exit 2 ;;
+    fusion_symmetry)
+        : "${FUSION_RESULTS:?Set FUSION_RESULTS to the completed fusion results directory}"
+        entrypoint=src/verify_pair_symmetry.py
+        job_dir="outputs/fusion_symmetry/$PBS_JOBID"
+        study_args=(--results "$FUSION_RESULTS")
+        ;;
+    *) echo "Invalid STUDY. Choose original, sequence_pca, imbalance, imbalance_pca, fusion, or fusion_symmetry." >&2; exit 2 ;;
 esac
 mkdir -p "$job_dir"
 exec > >(tee "$job_dir/job.log") 2>&1
@@ -69,8 +75,10 @@ export SINGULARITYENV_MPLCONFIGDIR="/mnt/code/$job_dir/matplotlib"
 export APPTAINERENV_MPLCONFIGDIR="/mnt/code/$job_dir/matplotlib"
 nvidia-smi > "$job_dir/nvidia-smi.txt"
 args=(--output "$job_dir/results")
-if [[ "$STAGE" == smoke && "$entrypoint" != src/bonus_imbalance.py ]]; then
-    args+=(--smoke)
+if [[ "$STAGE" == smoke ]]; then
+    case "$STUDY" in
+        original|sequence_pca|fusion) args+=(--smoke) ;;
+    esac
 fi
 if (( ${#study_args[@]} )); then
     args+=("${study_args[@]}")
