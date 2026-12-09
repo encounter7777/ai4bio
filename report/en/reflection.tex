@@ -1,0 +1,6 @@
+\section*{Individual Reflection}
+\textbf{Shizhang Fang (2026E8018482015).}
+I ran the experiments on the HPC cluster and brought back the outputs for analysis. When the first ablation differed from the published result, I asked for the implementation to be checked and for a 128-dimensional comparison on the same splits. I also requested a matching 128-dimensional run on the expanded 1:10 test set. Comparing the two test sets helped me distinguish better ranking from better classification at a fixed threshold. In the PCA run, adding structure picked up some extra positives, but the additional false positives mattered more for F1. I learned to check the origins of negative labels and the decision threshold before treating an ablation as evidence about the features themselves.
+
+\section*{Code and AI Tool Disclosure}
+We reused the MLP class and processed features released by the Struct2SL authors~\citep{structcode,structdata}. OpenAI Codex assisted with implementing and reviewing the experiment scripts, checking archived metrics, generating figures, and drafting, translating, and editing the report and documentation.

@@ -15,6 +15,8 @@ PROJECT = REPORT.parents[1]
 DEFAULT_NON_SL = PROJECT / "data/Struct2SL_process_data/Struct2SL/Human_nonSL.csv"
 DEFAULT_RESULTS = PROJECT / "code/outputs/train/11589396.node1/results"
 DEFAULT_PCA_RESULTS = PROJECT / "code/outputs/sequence_pca/train/11591203.node1/results"
+DEFAULT_IMBALANCE_RESULTS = PROJECT / "code/outputs/imbalance/11594544.node1/results"
+DEFAULT_IMBALANCE_PCA_RESULTS = PROJECT / "code/outputs/imbalance_pca/11594577.node1/results"
 VARIANTS = ("full", "no_structure")
 LABELS = ("Full features", "Without structure")
 COLORS = ("#1E6091", "#C5542D")
@@ -62,7 +64,7 @@ def paired_deltas(results):
     save(fig, "paired_deltas")
 
 
-def sequence_representation_deltas(original, compressed):
+def sequence_representation_deltas(original, compressed, name="sequence_representation_deltas"):
     rows_by_setting = [
         read_csv(path / "comparison/paired_metrics.csv") for path in (original, compressed)
     ]
@@ -79,7 +81,7 @@ def sequence_representation_deltas(original, compressed):
         ax.set(title=title, xlabel="Training fold", xticks=list(FOLDS))
     axes[0].set_ylabel("Full minus ablated (pp)")
     axes[2].legend(loc="lower right", fontsize=8)
-    save(fig, "sequence_representation_deltas")
+    save(fig, name)
 
 
 def read_predictions(results):
@@ -163,10 +165,46 @@ def report_errors_by_negative_source(runs, shared_labels, non_sl_path):
             print(f"  {variant}: {errors.mean():.1f} mean FP ({errors.mean() / mask.sum():.2%})")
 
 
+def imbalance_false_positives(original, compressed, original_labels):
+    full_runs, test_labels = read_predictions(original)
+    pca_runs, pca_labels = read_predictions(compressed)
+    original_ids = {pair for pair, _ in original_labels}
+    original_mask = np.array([pair in original_ids for pair, _ in test_labels])
+    if test_labels != pca_labels or [
+        row for row, kept in zip(test_labels, original_mask) if kept
+    ] != original_labels:
+        raise ValueError("The imbalance runs and original test subset must share IDs and labels.")
+
+    fig, axes = plt.subplots(1, 2, figsize=(8.2, 3.25), sharey=True, layout="constrained")
+    for ax, title, runs in zip(axes, ("1,024-d sequence", "128-d PCA"), (full_runs, pca_runs)):
+        counts = []
+        for variant in VARIANTS:
+            errors = [(y == 0) & (p >= 0.5) for y, p in runs[variant]]
+            counts.append([np.mean([error[mask].sum() for error in errors])
+                           for mask in (original_mask, ~original_mask)])
+        old, added = np.array(counts).T
+        for index, name in enumerate(LABELS):
+            ax.barh(name, old[index], color="#53788E",
+                    label="Original test negatives" if index == 0 else None)
+            ax.barh(name, added[index], left=old[index], color="#DD9B53",
+                    label="Added assumed negatives" if index == 0 else None)
+            ax.text(old[index] + added[index] + 65, index,
+                    f"{old[index] + added[index]:,.0f}", va="center", fontsize=9)
+        ax.set(title=title, xlabel="Mean false positives", xlim=(0, 3300))
+        ax.grid(axis="x", alpha=0.15)
+        ax.set_axisbelow(True)
+    axes[0].invert_yaxis()
+    handles, labels = axes[0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="outside lower center", ncol=2)
+    save(fig, "imbalance_false_positives")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--results", type=Path, default=DEFAULT_RESULTS)
     parser.add_argument("--pca-results", type=Path, default=DEFAULT_PCA_RESULTS)
+    parser.add_argument("--imbalance-results", type=Path, default=DEFAULT_IMBALANCE_RESULTS)
+    parser.add_argument("--imbalance-pca-results", type=Path, default=DEFAULT_IMBALANCE_PCA_RESULTS)
     parser.add_argument("--non-sl", type=Path, default=DEFAULT_NON_SL)
     args = parser.parse_args()
     results = args.results
@@ -178,6 +216,9 @@ def main():
     data_composition()
     paired_deltas(results)
     sequence_representation_deltas(results, args.pca_results)
+    sequence_representation_deltas(args.imbalance_results, args.imbalance_pca_results,
+                                   "imbalance_paired_deltas")
+    imbalance_false_positives(args.imbalance_results, args.imbalance_pca_results, shared_labels)
     ranking_curves(runs)
     validation_curves(results)
     classification_errors(runs)

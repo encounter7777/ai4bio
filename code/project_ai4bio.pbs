@@ -39,7 +39,18 @@ case "$STUDY" in
         study_args=(--reference outputs/sequence_pca/train/11591203.node1/results
                     --cohort outputs/imbalance/11594544.node1/results)
         ;;
-    *) echo "STUDY must be original, sequence_pca, imbalance, or imbalance_pca" >&2; exit 2 ;;
+    fusion)
+        entrypoint=src/modality_fusion.py
+        job_dir="outputs/fusion/$STAGE/$PBS_JOBID"
+        reference=${FUSION_REFERENCE:-}
+        if [[ "$STAGE" == train ]]; then
+            reference=${reference:-outputs/train/11589396.node1/results}
+        fi
+        if [[ -n "$reference" ]]; then
+            study_args=(--reference "$reference")
+        fi
+        ;;
+    *) echo "STUDY must be original, sequence_pca, imbalance, imbalance_pca, or fusion" >&2; exit 2 ;;
 esac
 mkdir -p "$job_dir"
 exec > >(tee "$job_dir/job.log") 2>&1

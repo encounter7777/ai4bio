@@ -24,6 +24,7 @@ from torch.utils.data import DataLoader, TensorDataset
 from prepare import SEED, checksum
 
 VARIANTS = ("full", "no_structure")
+MODALITIES = {"full": ("structure", "sequence", "ppi"), "no_structure": ("sequence", "ppi")}
 METRICS = ("auroc", "ap", "f1_at_05")
 BATCH_SIZE = 64
 MAX_EPOCHS = 10_000
@@ -50,7 +51,7 @@ def pair_matrix(snapshot, pairs, variant):
     schema = json.loads((snapshot / "feature_schema.json").read_text())
     with np.load(snapshot / "gene_features.npz") as stored:
         genes = pd.Index(stored["genes"])
-        groups = ("structure", "sequence", "ppi") if variant == "full" else ("sequence", "ppi")
+        groups = MODALITIES[variant]
         features = [stored[group] for group in groups]
         columns = [f"{side}.{group}.{i}" for side in ("a", "b")
                    for group, matrix in zip(groups, features) for i in range(matrix.shape[1])]
@@ -142,20 +143,27 @@ def train_fold(model_cls, x, pairs, fold, output, device, epochs):
     print(f"{output}: selected epoch {best_epoch}, validation loss {best_loss:.5f}", flush=True)
 
 
-def compare(output, pairs):
-    expected = pairs.loc[pairs.validation_fold == 0, "label"]
-    counts = {"positive": int(expected.sum()), "negative": int((expected == 0).sum())}
+def collect_fold_metrics(output, pairs):
+    identity = ["gene_a", "gene_b", "label"]
+    expected = pairs.loc[pairs.validation_fold == 0, identity]
+    counts = {"positive": int(expected.label.sum()), "negative": int((expected.label == 0).sum())}
     rows = []
     for variant in VARIANTS:
         for fold in range(1, 6):
-            pred = pd.read_csv(output / variant / f"fold_{fold}" / "test_predictions.csv").set_index("pair_id")
-            if not pred.label.equals(expected) or not pred.probability.between(0, 1).all():
-                raise ValueError(f"Unexpected predictions for {variant}, fold {fold}")
+            path = output / variant / f"fold_{fold}" / "test_predictions.csv"
+            pred = pd.read_csv(path, keep_default_na=False).set_index("pair_id")
+            if not pred[identity].equals(expected) or not pred.probability.between(0, 1).all():
+                raise ValueError(f"Unexpected predictions in {path}")
             y, p = pred.label, pred.probability
             rows.append({"variant": variant, "fold": fold, **counts,
                          "auroc": roc_auc_score(y, p), "ap": average_precision_score(y, p),
                          "f1_at_05": f1_score(y, p >= 0.5, zero_division=0)})
-    results = pd.DataFrame(rows)
+    return pd.DataFrame(rows)
+
+
+def compare(output, pairs):
+    results = collect_fold_metrics(output, pairs)
+    counts = results.iloc[0][["positive", "negative"]].to_dict()
     paired = results.pivot(index="fold", columns="variant", values=list(METRICS))
     delta = paired.xs("full", axis=1, level=1) - paired.xs("no_structure", axis=1, level=1)
     directory = output / "comparison"

@@ -1,0 +1,17 @@
+\section{Related Work}
+
+\subsection{Synthetic lethality prediction and negative examples}
+
+Synthetic lethality is context dependent. The same pair of gene perturbations can have different effects across experimental systems~\citep{oneil2017}. SynLethDB 2.0 brings together SL records from multiple sources and provides a knowledge graph for modeling~\citep{wang2022}. Database records can serve as supervised labels, while unrecorded pairs have unknown status. Treating unrecorded pairs as assumed negatives makes a classification benchmark possible, but a model's ability to distinguish documented positives from unlabeled pairs depends on database coverage and sampling. This is a label uncertainty problem of the kind studied in positive--unlabeled learning~\citep{elkan2008}.
+
+Many approaches formulate SL prediction as link prediction. DDGCN uses coarse- and fine-grained dropout on a sparse SL graph, while KG4SL incorporates multiple biological entity and relation types through a knowledge graph~\citep{cai2020,kg4sl2021}. Struct2SL concatenates precomputed protein representations and passes them to an MLP. This architecture supports a direct comparison of feature sets by retraining the same classifier on the same gene pairs after dropping selected input columns~\citep{huang2025}.
+
+\subsection{Sequence, structure, and network representations}
+
+AlphaFold2 predictions make residue contact information available at scale~\citep{jumper2021,varadi2022}. As described in the original Struct2SL paper, the structure representation combines residue encodings with a contact graph built from $\mathrm{C}\alpha$ atom distances. The PPI branch uses node2vec to learn protein embeddings from random walks on the interaction network~\citep{huang2025,grover2016}. The structure features represent relationships among residues within a protein, while the PPI features describe its neighborhood in the interaction network.
+
+Protein language models trained on sequences can also encode patterns related to structure~\citep{rives2021}. The structure ablation therefore asks how much predictive information the dedicated structure vector adds given the existing sequence and network vectors. Table 4 of the original paper first reduces the sequence representation to 128 dimensions, then compares models with and without structure. Our main experiment uses the released 1,024-dimensional vectors, and our supplementary experiment constructs 128-dimensional vectors by fitting PCA within each training fold. The two sequence representations can retain different predictive information, which may change the contribution of structure.
+
+\subsection{Pair-level splits and evaluation}
+
+In a random split of paired data, an entity can appear in distinct pairs in the training and test sets. Park and Marcotte showed that whether the model has seen the entities at either end of a test pair changes how paired prediction results should be interpreted~\citep{park2012}. Feng et al. compared several splits and negative sampling strategies for SL prediction~\citep{feng2024}. We follow the released implementation's pair-level split and fix the examples, labels, and partitions across feature variants. We use both ROC and precision--recall (PR) metrics to examine ranking and positive prediction performance~\citep{davis2006,saito2015}.

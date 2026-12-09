@@ -1,0 +1,43 @@
+\section{Methods}\label{sec:method}
+
+\subsection{Data sources and gene-pair construction}
+
+We used version 2 of the processed data released by the Struct2SL authors and the upstream implementation at commit \path{ac6a825e1d8bd297ece53dcdf31f9c00cfb5456f}, as recorded in the run manifest~\citep{structdata,structcode}. Positive examples came from the tab-separated \path{Human_SL_ff.csv}. This table excludes records whose source field contains \texttt{Computational Prediction} and retains records with a blank source. We used the full SL table, \path{Human_SL.csv}, and the reported non-SL table, \path{Human_nonSL.csv}, to resolve label conflicts and construct the negative pool. Protein features came from the authors' release.
+
+We trimmed whitespace from gene symbols and sorted the two symbols lexicographically to assign a canonical ID to each unordered pair. We removed records with missing gene symbols, self-pairs, and duplicates. In total, 17,180 genes had structure, sequence, and PPI features. The filtered positive table contained 26,699 canonical pairs, of which 23,749 had complete features for both genes. The full SL and non-SL tables shared 98 conflicting pairs. Of these, 94 had complete features, and 81 also appeared in the filtered positive set. Excluding all conflicting pairs left 23,668 positives and 2,651 reported non-SL pairs.
+
+To build a 1:1 pool, we kept the 2,651 reported non-SL pairs and sampled 21,017 additional unordered pairs without replacement from genes with complete features, using seed 42. We excluded self-pairs and any pair in either source label table. The sampled, unobserved pairs serve as assumed negatives and may include undiscovered SL interactions. Both model variants use the same 47,336 pairs and labels. Figure~\ref{fig:composition} shows the components of the pool. Assumed negatives account for 88.8\% of all negatives, so we also compare false positive rates by negative source.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.86\linewidth]{figures/data_composition.pdf}
+  \caption{Gene-pair pool before splitting. The two categories at the bottom make up the 23,668 negatives.}
+  \label{fig:composition}
+\end{figure}
+
+\subsection{Input features and model}
+
+The full model concatenates the feature vectors for gene A and gene B. Each gene contributes 128 structure, 1,024 sequence, and 128 PPI features, giving 2,560 inputs per pair. The ablated model drops all 256 structure columns, preserving the order of the remaining 2,304 sequence and PPI features. We train each variant separately using the same upstream MLP class and default linear-layer initialization. The hidden layers have widths of 256, 128, and 64. ReLU and dropout with probability 0.5 follow the first two hidden layers, and the output layer produces a scalar~\citep{structcode}. For a gene $g$ with structure, sequence, and PPI vectors $s_g$, $q_g$, and $n_g$, the pair inputs are
+\[
+x_{\mathrm{full}}=[s_a,q_a,n_a,s_b,q_b,n_b],\qquad
+x_{\mathrm{ablated}}=[q_a,n_a,q_b,n_b].
+\]
+The full model has $256\times256=65{,}536$ more first-layer weights than the ablated model. The later layer sizes and training rules are identical. The paired ablation measures the combined effect of adding the structure columns and their associated weights under this architecture and training protocol.
+
+\subsection{Data splits and training}
+
+Following the released implementation, we perform an unstratified random split at the gene-pair level using seed 42~\citep{structcode}. Approximately 20\% of the data form the held-out test set. The remaining 37,868 pairs are shuffled into five folds using the same seed. Each run uses four folds for training and one for validation. Both feature variants read the same split manifest keyed by canonical pair ID, making it possible to compare the two models within each fold. Variation across the five runs reflects how model scores change with the training subset. Within each fold, we fit \texttt{StandardScaler} on the training subset and apply it to the training, validation, and test sets.
+
+We reset the random seed for each fold and train with batches of 64. Adam uses an initial learning rate of 0.004 and weight decay of 0.001. The objective applies \texttt{BCEWithLogitsLoss} to the logits and adds the sum of the parameter tensors' $\ell_2$ norms with a coefficient of 0.001. We clip the gradient norm at 1.0. The validation loss drives a learning-rate schedule with a decay factor of 0.5 and patience of 5 epochs. Training runs for up to 10,000 epochs and stops after 15 consecutive epochs without validation loss improvement. We save the weights with the lowest validation loss and use that checkpoint for test inference, applying sigmoid to convert logits to probabilities.
+
+\subsection{Supplementary ablation with 128-dimensional sequences}\label{sec:pca_method}
+
+The structure ablation in Table 4 of the original paper uses 128-dimensional sequence representations~\citep{huang2025}. We construct a reproducible 128-dimensional comparison using PCA on the released 1,024-dimensional vectors. The public materials we inspected did not specify the projection used for Table 4 or provide its reduced vectors.
+
+For each fold, we collect the unique genes in the training pairs and fit centered PCA to their original sequence vectors, retaining 128 components. We use randomized singular value decomposition with seed 42 and no whitening, and record the training genes and PCA parameters. Validation and test pairs use the same transform as the training pairs. Both model variants share that transform and reuse the released PPI and structure vectors. The full and ablated pair inputs contain 768 and 512 features, respectively. We retain the existing splits, fit the scaler on the training subset after PCA, and use the same model architecture and checkpoint selection rule as in the main experiment.
+
+\subsection{Imbalanced held-out test set}\label{sec:imbalance_method}
+
+For the bonus experiment, we expand the held-out test set to a $1{:}10$ positive-to-negative ratio. We retain all 4,736 positives and 4,732 negatives from the original test set. The additional candidate pool comprises unordered pairs of the 17,180 genes with complete structure, sequence, and PPI features. We exclude self-pairs and every pair in either source label table or the original experimental pool. Using seed 2026, we uniformly sample 42,628 of the remaining 147,511,900 pairs without replacement and treat them as assumed negatives. Pathway membership, protein complex membership, paralogy, and other genetic relationships were excluded as labeling criteria. The resulting test set contains 52,096 pairs involving 17,125 genes, with 4,736 positives and 47,360 negatives. Training and test pairs may share genes.
+
+Both sequence settings use the same expanded test set. Each fold reuses its trained model, scaler, and PCA transform where applicable. We score the new pairs and retain the original test predictions. All models use the same evaluation metrics and a fixed classification threshold of 0.5.

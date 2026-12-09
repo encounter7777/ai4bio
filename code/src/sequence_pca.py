@@ -44,12 +44,21 @@ def main():
     parser.add_argument("--snapshot", type=Path, default=Path("../data/processed/struct2sl"))
     parser.add_argument("--upstream", type=Path, default=Path("environment/upstream"))
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--reference", type=Path, help="Results directory of a matching baseline run.")
+    parser.add_argument("--device", choices=("cuda", "cpu"), default="cuda")
     parser.add_argument("--smoke", action="store_true")
     args = parser.parse_args()
 
     started = time.monotonic()
     snapshot_hash = checksum(args.snapshot / "data_manifest.json")
-    if snapshot_hash != REFERENCE_SNAPSHOT:
+    reference = None
+    if args.reference is not None:
+        reference = json.loads((args.reference / "run_manifest.json").read_text())
+        if (reference["snapshot_manifest_sha256"] != snapshot_hash
+                or reference.get("sequence") is not None
+                or reference["smoke"] != args.smoke):
+            raise ValueError("Use a baseline run with the same snapshot and training stage.")
+    elif snapshot_hash != REFERENCE_SNAPSHOT:
         raise ValueError("Use the unchanged data snapshot from job 11589396.node1.")
     manifest, pairs = load_snapshot(args.snapshot)
     if checksum(args.upstream / "Struct2SL.py") != manifest["upstream_script_sha256"]:
@@ -60,15 +69,15 @@ def main():
     os.environ.setdefault("CUBLAS_WORKSPACE_CONFIG", ":4096:8")
     torch.set_num_threads(int(os.environ.get("OMP_NUM_THREADS", "1")))
     torch.use_deterministic_algorithms(True)
-    if not torch.cuda.is_available():
+    device = torch.device(args.device)
+    if device.type == "cuda" and not torch.cuda.is_available():
         raise RuntimeError("CUDA is unavailable inside the container.")
-    device = torch.device("cuda")
     epochs = 1 if args.smoke else MAX_EPOCHS
     args.output.mkdir(parents=True)
     pca_dir = args.output / "sequence_pca"
     pca_dir.mkdir()
     run = {
-        "reference_job_id": "11589396.node1",
+        "reference_job_id": reference.get("job_id") if reference is not None else "11589396.node1",
         "job_id": os.environ.get("PBS_JOBID"),
         "snapshot": str(args.snapshot),
         "snapshot_manifest_sha256": snapshot_hash,
@@ -87,7 +96,7 @@ def main():
         "input_dimensions": {"full": 768, "no_structure": 512},
         "training": "experiment.train_fold, including fold-specific StandardScaler",
         "test_protocol": "original shared outer test set; matched model variants per fold",
-        "device": torch.cuda.get_device_name(device),
+        "device": torch.cuda.get_device_name(device) if device.type == "cuda" else "cpu",
         "cuda": torch.version.cuda,
         "python": platform.python_version(),
         "software": {name: importlib.metadata.version(name)

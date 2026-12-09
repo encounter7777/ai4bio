@@ -1,0 +1,7 @@
+\section{Introduction}
+
+Synthetic lethality (SL) occurs when inactivating either of two genes individually is compatible with cell survival, while inactivating both leads to cell death. In cancer research, predicting these interactions can help prioritize gene pairs for experimental validation. The difficulty of the prediction task and the interpretation of model performance both depend on how negatives are chosen and how gene pairs are split for evaluation~\citep{feng2024}.
+
+Struct2SL uses a multilayer perceptron (MLP) to predict synthetic lethality~\citep{huang2025}. For each gene, the full model uses sequence features, protein--protein interaction (PPI) network features, and structure features derived from AlphaFold2. To estimate the contribution of structure, we remove the structure features for both genes and retrain with sequence and PPI features.
+
+Both model variants use the same gene pairs, training and validation splits, and held-out test set. We compare them within each fold, using the released 1,024-dimensional sequence vectors and a 128-dimensional PCA projection. Tables 3 and 4 of the original paper provide reference points for the full model and the structure ablation, respectively. A bonus experiment reuses all trained models and their decision threshold on a shared 1:10 test set to examine how a larger negative candidate pool affects ranking and false positives.

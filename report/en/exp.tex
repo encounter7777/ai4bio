@@ -1,0 +1,88 @@
+\section{Results and Discussion}
+
+\subsection{Structure ablation on the nearly balanced test set}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Test results with the released 1,024-dimensional sequence vectors (five-fold mean $\pm$ standard deviation).}
+  \label{tab:summary}
+  \small
+  \begin{tabular}{lccc}
+    \toprule
+    Model & AUROC & AP & F1@0.5 \\
+    \midrule
+    Full features & $0.98169\pm0.00050$ & $0.98169\pm0.00052$ & $0.93543\pm0.00144$ \\
+    Without structure & $0.98345\pm0.00050$ & $0.98327\pm0.00058$ & $0.94062\pm0.00138$ \\
+    Paired difference $\Delta$ & $-0.00175\pm0.00093$ & $-0.00158\pm0.00105$ & $-0.00519\pm0.00239$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Test results with the 128-dimensional PCA representation (five-fold mean $\pm$ standard deviation).}
+  \label{tab:pca_summary}
+  \small
+  \begin{tabular}{lccc}
+    \toprule
+    Model & AUROC & AP & F1@0.5 \\
+    \midrule
+    Full features & $0.98467\pm0.00094$ & $0.98474\pm0.00096$ & $0.94025\pm0.00238$ \\
+    Without structure & $0.98436\pm0.00041$ & $0.98447\pm0.00024$ & $0.94062\pm0.00132$ \\
+    Paired difference $\Delta$ & $+0.00031\pm0.00110$ & $+0.00027\pm0.00107$ & $-0.00038\pm0.00259$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The held-out set contains 4,736 positives and 4,732 negatives. We report the five-fold mean and population standard deviation for AUROC, scikit-learn average precision (AP), and F1 at probability threshold 0.5. All models share the held-out pairs, and training subsets overlap. The standard deviations describe variation across trained models. We compute each $\Delta$ as the full score minus the ablated score within the same fold.
+
+On the original 1,024-dimensional inputs, removing structure improves mean AUROC, AP, and F1 (Table~\ref{tab:summary}). AUROC and F1 favor the ablated model in all five folds, and AP favors it in four. At threshold 0.5, removing structure reduces the mean false positive count from 335.4 to 299.0 and the false negative count from 279.8 to 265.4. The false positive reduction comes from assumed negatives. The mean false positive rate for this group falls from 5.33\% to 4.45\%, while the rate on reported non-SL pairs rises from 21.60\% to 21.76\%.
+
+With 128-dimensional PCA, adding structure increases mean AUROC and AP by 0.031 and 0.027 percentage points, respectively, and reduces F1 by 0.038 points (Table~\ref{tab:pca_summary}). The effects are positive for all three metrics in folds 4 and 5 and negative in folds 1 through 3. Relative to the 1,024-dimensional setting, the paired differences move upward by 0.207, 0.185, and 0.482 points, respectively.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.91\linewidth]{figures/sequence_representation_deltas.pdf}
+  \caption{Within-fold effects of adding structure for both sequence representations. Differences are full minus ablated in percentage points. Vertical scales vary by metric.}
+  \label{fig:sequence_deltas}
+\end{figure}
+
+\subsection{Comparison with the original study}
+
+The original paper reports AUC, AUPR, and F1 of 0.9812, 0.9798, and 0.9399 in Table 3~\citep{huang2025}. Our full model obtains 0.98169, 0.98169, and 0.93543, respectively. The released code implements the reported AUPR using average precision~\citep{structcode}. Our evaluation differs in label conflict removal, fixed negative sampling, and fold-specific scaling. It also passes logits directly to the loss and selects checkpoints by validation loss. These protocol differences frame the comparison.
+
+Table 4 of the original paper reports gains of 0.55, 1.27, and 2.18 points from structure with 128-dimensional sequence vectors~\citep{huang2025}. Our independently fitted PCA representation yields smaller mean ranking gains. The released 1,024-dimensional ELMo-based seq2vec vectors may already encode some structural cues. PCA retains about 97.4\% of the training vectors' variance, and the discarded directions may still carry task-relevant information. A dedicated structure vector could supply some of these cues. Adding structure also increases the first layer's capacity, so the ablation cannot isolate information overlap from changes in model fitting. The same PPI features are present in every model.
+
+\subsection{Bonus experiment with a 1:10 test set}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Results on the shared 1:10 test set (five-fold mean $\pm$ standard deviation).}
+  \label{tab:imbalance_summary}
+  \small
+  \setlength{\tabcolsep}{5pt}
+  \begin{tabular}{llccc}
+    \toprule
+    Sequence & Model & AUROC & AP & F1@0.5 \\
+    \midrule
+    1,024 dim. & Full features & $0.98440\pm0.00065$ & $0.89715\pm0.00305$ & $0.74329\pm0.00866$ \\
+    & Without structure & $0.98607\pm0.00039$ & $0.90478\pm0.00223$ & $0.76174\pm0.00397$ \\
+    & Paired difference $\Delta$ & $-0.00167\pm0.00093$ & $-0.00763\pm0.00502$ & $-0.01845\pm0.01129$ \\
+    \midrule
+    128-dim. PCA & Full features & $0.98744\pm0.00077$ & $0.91422\pm0.00498$ & $0.76349\pm0.01688$ \\
+    & Without structure & $0.98738\pm0.00053$ & $0.91377\pm0.00207$ & $0.78515\pm0.01000$ \\
+    & Paired difference $\Delta$ & $+0.00006\pm0.00102$ & $+0.00044\pm0.00563$ & $-0.02166\pm0.02512$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Both sequence settings use the 52,096 pairs described in Section~\ref{sec:imbalance_method}. For the 1,024-dimensional models, adding structure lowers all three metrics in all five folds. For PCA, adding structure raises mean AUROC and AP by 0.006 and 0.044 percentage points, respectively, with increases in two folds for each metric. Mean F1 decreases by 2.166 points, with decreases in four folds (Table~\ref{tab:imbalance_summary}).
+
+The original and expanded test sets share positive predictions, so each model's recall stays fixed across test sets. Within the expanded PCA comparison, adding structure identifies 35.8 more positives on average and produces 384.2 more false positives, 340.0 of which come from the additional assumed negatives (Figure~\ref{fig:imbalance_fp}). The precision loss explains the lower F1. Across all four configurations, AUROC rises slightly on the expanded test set, while AP and F1 fall. Positive prevalence and the distribution of negative scores both change, so these differences reflect both factors~\citep{davis2006,saito2015}. We verified the shared pair IDs, labels, and order and recomputed all metrics from the archived per-pair predictions.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.90\linewidth]{figures/imbalance_false_positives.pdf}
+  \caption{Mean false positive counts by source at threshold 0.5. Bars distinguish original test negatives from newly sampled assumed negatives. The labels show rounded totals.}
+  \label{fig:imbalance_fp}
+\end{figure}

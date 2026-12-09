@@ -1,0 +1,32 @@
+% !TeX program = xelatex
+% !BIB program = bibtex
+\documentclass[10pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,booktabs,graphicx}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[hidelinks]{hyperref}
+\urlstyle{same}
+
+\title{Reproducing Struct2SL and Ablating Protein Structure Features}
+\author{Shizhang Fang\\2026E8018482015 \and Mengyi Cao\\2026E8018482012 \and Jingyun Chen\\2026E8018482013 \and Yuanshu Li\\2026192915}
+\date{CS290Y Course Project (Option 1)}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We reproduced Struct2SL and measured the contribution of protein structure features to synthetic lethality prediction while holding the model family, gene pairs, and splits fixed. On a held-out test set of 9,468 pairs, adding structure to the released 1,024-dimensional sequence vectors decreased mean AUROC, average precision (AP), and F1 by 0.175, 0.158, and 0.519 percentage points. With fold-fitted 128-dimensional PCA, structure increased mean AUROC and AP by 0.031 and 0.027 points, with mixed directions across folds. On a shared 1:10 positive-to-negative test set, the PCA models gained 0.044 points in mean AP, while F1 at threshold 0.5 fell by 2.166 points as false positives increased. The ablation depends on both the sequence representation and the evaluation conditions.
+
+\end{abstract}
+
+\input{introduction}
+\input{related_work}
+\input{method}
+\input{exp}
+\input{conclusion}
+
+\input{reflection}
+
+\bibliographystyle{unsrtnat}
+\bibliography{references}
+\end{document}

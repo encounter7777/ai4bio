@@ -11,7 +11,7 @@
 
 ## 中文报告
 
-- [报告 PDF](report/cn/main.pdf) 和 [LaTeX 入口](report/cn/main.tex) 已交付。正文分为引言、相关工作、方法、实验和结论。修订版为 11 页，包含 6 幅图和 16 条参考文献，引用由 `report/cn/references.bib` 管理。
+- [报告 PDF](report/cn/main.pdf) 和 [LaTeX 入口](report/cn/main.tex) 已更新。中文版详稿为 15 页，包含 8 幅图和 16 条参考文献，并纳入 1:10 不平衡测试实验。引用由 `report/cn/references.bib` 管理。
 - 报告采用正式作业 `11589396.node1` 的结果。已根据十份逐样本预测独立复算 AUROC、AP 和 F1，并核对均值、标准差和逐折配对差值。
 - 新增按负例来源比较误报率的分析。可用 `python report/cn/make_figures.py` 重新生成图表并打印负例来源统计（需要 NumPy、Matplotlib 和 scikit-learn）。
 - 在 `report/cn/` 中运行 `latexmk main.tex`，由项目配置选用 XeLaTeX 并自动运行 BibTeX。手动编译时，依次运行 `xelatex main.tex`、`bibtex main`、`xelatex main.tex`、`xelatex main.tex`。
@@ -59,4 +59,37 @@ qsub -l walltime=00:30:00 -v STUDY=imbalance project_ai4bio.pbs
 qsub -l walltime=00:30:00 -v STUDY=imbalance_pca project_ai4bio.pbs
 ```
 
-作业完成后回传 `code/outputs/imbalance_pca/<JOBID>/`。HPC 需保有上述两次作业的结果目录和原数据快照。
+两种序列设置的结果均已回传，分别位于 `code/outputs/imbalance/11594544.node1/` 和 `code/outputs/imbalance_pca/11594577.node1/`。已核对两者使用相同的 52,096 个测试基因对及标签，并从 20 份逐样本预测复算指标。完整版结果写入中文版报告。
+
+## 提交版与普通 Linux 复现
+
+- [英文提交报告](report/en/main.pdf) 按评分表压缩到 7 页，包含房仕章的个人反思、代码来源和 AI 工具使用说明。[中文版详稿](report/cn/main.pdf) 也加入了反思和说明。
+- [英文 README](README.md)、[中文 README](README-cn.md) 和 [复现指南](code/README.md) 记录数据构建、实验顺序、输出目录和普通 Linux 命令。PCA 入口可指定与基线共用的新快照，并支持 CPU；既有 PBS 默认调用仍可使用。
+
+## 第 4 步　不同融合方式下的结构消融
+
+实验复用正式作业 `11589396.node1` 的 1,024 维序列向量、数据快照、五折划分和 9,468 个外层测试基因对。每种融合方式各训练五折有结构模型和五折无结构模型，使用与原实验相同的折内标准化、优化和验证集选模流程。
+
+| 融合方式 | 模型如何组合模态 |
+| --- | --- |
+| 门控融合 `gated` | 各模态独立编码。模型针对每个基因对计算模态权重，对 64 维表示加权求和，再预测单个 logit。 |
+| 后期融合 `late_mean` | 各模态独立编码并输出 logit。模型等权平均这些 logit，再经 sigmoid 得到概率。 |
+| 拼接基线 `concat` | 读取原作业的逐样本预测，在同一测试集上重算指标。 |
+
+`full_minus_no_structure` 衡量同一融合方式加入结构后的分数变化。`delta_vs_concat` 从该差值中减去同折拼接基线的结构差值。运行清单记录新模型的参数量，便于结合模型容量解读结果。
+
+上传 `code/project_ai4bio.pbs`、`code/src/experiment.py` 和 `code/src/modality_fusion.py` 到 HPC 原项目位置。复用已有的 Singularity 镜像和数据快照。从 `ai4bio/code/` 先提交一轮冒烟作业。
+
+```bash
+qsub -l walltime=00:30:00 -v STUDY=fusion,STAGE=smoke project_ai4bio.pbs
+```
+
+确认 `outputs/fusion/smoke/<JOBID>/results/comparison/summary.csv` 已生成后，提交正式作业。正式作业默认读取服务器上的 `outputs/train/11589396.node1/results/`，并在训练前核对快照和十份基线预测。一个作业申请一张 V100、8 核 CPU 和 64 GB 内存，时限 30 小时，顺序训练 20 个模型。
+
+```bash
+qsub -v STUDY=fusion,STAGE=train project_ai4bio.pbs
+```
+
+基线归档移到其他位置时，可在 `qsub -v` 中加入 `FUSION_REFERENCE=基线结果目录`。
+
+完成后回传 `code/outputs/fusion/train/<JOBID>/`。`results/comparison/` 包含 AUROC、AP、F1@0.5 的逐折结果、配对差值及五折均值和标准差。各模型目录保留逐样本预测、检查点和标准化参数。结果回传后可据此补充报告。
